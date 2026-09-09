@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.log
+.DS_Store
+node_modules/
+datasets/*.parquet
+datasets/*.csv
+!datasets/.gitkeep
+
+# Trained model artifacts are regenerated in ~2s via `neuralroute train`
+# (see README) rather than committed — see docs/adr/ADR-007.
+experiments/models/
+*.db
+*.sqlite3

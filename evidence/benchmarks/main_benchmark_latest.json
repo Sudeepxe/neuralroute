@@ -1,0 +1,452 @@
+{
+  "metadata": {
+    "experiment_id": "1039db9d-3148-4701-9ada-139d4c2bbd9a",
+    "experiment_name": "main_benchmark",
+    "timestamp": "2026-09-09T02:32:55.518644+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "n_requests": 4000,
+      "config": "configs/main.yaml"
+    },
+    "runtime_s": 10.432105334009975,
+    "extra": {}
+  },
+  "metrics": {
+    "comparison_table": [
+      {
+        "policy_name": "cheapest",
+        "n_requests": 601,
+        "mean_quality": 0.30924184643112446,
+        "success_rate": 0.9700499168053245,
+        "mean_cost_usd": 0.00014045865224625623,
+        "total_cost_usd": 0.08441565,
+        "cost_per_success_usd": 0.00014479528301886792,
+        "p50_latency_s": 0.25414169892087074,
+        "p95_latency_s": 0.35327497616565434,
+        "p99_latency_s": 0.4101452731444443,
+        "fallback_rate": 0.0,
+        "failure_rate": 0.029950083194675542,
+        "mean_regret": 0.3511071093480002,
+        "median_regret": 0.2962989760183138,
+        "p95_regret": 0.5951068601642848,
+        "mean_oracle_gap": 0.3511071093480002
+      },
+      {
+        "policy_name": "fastest",
+        "n_requests": 601,
+        "mean_quality": 0.30924184643112446,
+        "success_rate": 0.9700499168053245,
+        "mean_cost_usd": 0.00014045865224625623,
+        "total_cost_usd": 0.08441565,
+        "cost_per_success_usd": 0.00014479528301886792,
+        "p50_latency_s": 0.25414169892087074,
+        "p95_latency_s": 0.35327497616565434,
+        "p99_latency_s": 0.4101452731444443,
+        "fallback_rate": 0.0,
+        "failure_rate": 0.029950083194675542,
+        "mean_regret": 0.3511071093480002,
+        "median_regret": 0.2962989760183138,
+        "p95_regret": 0.5951068601642848,
+        "mean_oracle_gap": 0.3511071093480002
+      },
+      {
+        "policy_name": "neuralroute",
+        "n_requests": 601,
+        "mean_quality": 0.7764085695755986,
+        "success_rate": 0.9866888519134775,
+        "mean_cost_usd": 0.010715133111480866,
+        "total_cost_usd": 6.439795,
+        "cost_per_success_usd": 0.010859688026981451,
+        "p50_latency_s": 1.4254162672831896,
+        "p95_latency_s": 1.9409003277836236,
+        "p99_latency_s": 2.147583593181242,
+        "fallback_rate": 0.129783693843594,
+        "failure_rate": 0.013311148086522463,
+        "mean_regret": 0.04425650057601122,
+        "median_regret": 0.0,
+        "p95_regret": 0.10473339780981106,
+        "mean_oracle_gap": 0.04425650057601122
+      },
+      {
+        "policy_name": "oracle",
+        "n_requests": 601,
+        "mean_quality": 0.7718405929511367,
+        "success_rate": 1.0,
+        "mean_cost_usd": 0.008869897254575706,
+        "total_cost_usd": 5.33080825,
+        "cost_per_success_usd": 0.008869897254575706,
+        "p50_latency_s": 1.2960485530294588,
+        "p95_latency_s": 1.9031868242861607,
+        "p99_latency_s": 2.082179935308708,
+        "fallback_rate": 0.0,
+        "failure_rate": 0.0,
+        "mean_regret": 0.0,
+        "median_regret": 0.0,
+        "p95_regret": 0.0,
+        "mean_oracle_gap": 0.0
+      },
+      {
+        "policy_name": "random",
+        "n_requests": 601,
+        "mean_quality": 0.5694639998578317,
+        "success_rate": 0.9800332778702163,
+        "mean_cost_usd": 0.0055493027454242925,
+        "total_cost_usd": 3.33513095,
+        "cost_per_success_usd": 0.0056623615449915106,
+        "p50_latency_s": 0.6160972108772678,
+        "p95_latency_s": 1.9062318427803109,
+        "p99_latency_s": 2.099911434639046,
+        "fallback_rate": 0.0,
+        "failure_rate": 0.019966722129783693,
+        "mean_regret": 0.17135342724461278,
+        "median_regret": 0.07085732610856516,
+        "p95_regret": 0.5115639856414338,
+        "mean_oracle_gap": 0.17135342724461278
+      },
+      {
+        "policy_name": "static_rule",
+        "n_requests": 601,
+        "mean_quality": 0.6613610654537403,
+        "success_rate": 0.9850249584026622,
+        "mean_cost_usd": 0.005511866389351082,
+        "total_cost_usd": 3.3126317,
+        "cost_per_success_usd": 0.005595661655405405,
+        "p50_latency_s": 0.6762543732869898,
+        "p95_latency_s": 1.8754265024377783,
+        "p99_latency_s": 2.099911434639046,
+        "fallback_rate": 0.0,
+        "failure_rate": 0.014975041597337771,
+        "mean_regret": 0.07784970279306597,
+        "median_regret": 0.0,
+        "p95_regret": 0.2452682679458642,
+        "mean_oracle_gap": 0.07784970279306597
+      }
+    ],
+    "statistical_comparisons": [
+      {
+        "metric": "quality",
+        "policy_a": "neuralroute",
+        "policy_b": "cheapest",
+        "mean_diff": 0.4671667231444741,
+        "ci_low": 0.4497553564826868,
+        "ci_high": 0.4835964955366264,
+        "p_value": 3.247257564887537e-97,
+        "effect_size_r": 0.8535021138605206,
+        "n_pairs": 601,
+        "higher_is_better": true,
+        "interpretation": "quality: neuralroute vs cheapest, mean diff=0.4672 95% CI=[0.4498, 0.4836], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.854)"
+      },
+      {
+        "metric": "quality",
+        "policy_a": "neuralroute",
+        "policy_b": "fastest",
+        "mean_diff": 0.4671667231444741,
+        "ci_low": 0.4497553564826868,
+        "ci_high": 0.4835964955366264,
+        "p_value": 3.247257564887537e-97,
+        "effect_size_r": 0.8535021138605206,
+        "n_pairs": 601,
+        "higher_is_better": true,
+        "interpretation": "quality: neuralroute vs fastest, mean diff=0.4672 95% CI=[0.4498, 0.4836], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.854)"
+      },
+      {
+        "metric": "quality",
+        "policy_a": "neuralroute",
+        "policy_b": "random",
+        "mean_diff": 0.20694456971776684,
+        "ci_low": 0.18551155322698862,
+        "ci_high": 0.22880764747781213,
+        "p_value": 5.2113245113045804e-54,
+        "effect_size_r": 0.6311906341824998,
+        "n_pairs": 601,
+        "higher_is_better": true,
+        "interpretation": "quality: neuralroute vs random, mean diff=0.2069 95% CI=[0.1855, 0.2288], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.631)"
+      },
+      {
+        "metric": "quality",
+        "policy_a": "neuralroute",
+        "policy_b": "static_rule",
+        "mean_diff": 0.11504750412185817,
+        "ci_low": 0.10240828102339315,
+        "ci_high": 0.1282773879587658,
+        "p_value": 3.3861979781204813e-50,
+        "effect_size_r": 0.6077099205979435,
+        "n_pairs": 601,
+        "higher_is_better": true,
+        "interpretation": "quality: neuralroute vs static_rule, mean diff=0.1150 95% CI=[0.1024, 0.1283], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.608)"
+      },
+      {
+        "metric": "cost_usd",
+        "policy_a": "neuralroute",
+        "policy_b": "cheapest",
+        "mean_diff": 0.010574674459234608,
+        "ci_low": 0.010006452851497505,
+        "ci_high": 0.011152097510399334,
+        "p_value": 4.125524100705319e-100,
+        "effect_size_r": 0.866375891578198,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "cost_usd: neuralroute vs cheapest, mean diff=0.0106 95% CI=[0.0100, 0.0112], statistically significant (p < 0.05), favors cheapest (n=601, effect size r=0.866)"
+      },
+      {
+        "metric": "cost_usd",
+        "policy_a": "neuralroute",
+        "policy_b": "fastest",
+        "mean_diff": 0.010574674459234608,
+        "ci_low": 0.010006452851497505,
+        "ci_high": 0.011152097510399334,
+        "p_value": 4.125524100705319e-100,
+        "effect_size_r": 0.866375891578198,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "cost_usd: neuralroute vs fastest, mean diff=0.0106 95% CI=[0.0100, 0.0112], statistically significant (p < 0.05), favors fastest (n=601, effect size r=0.866)"
+      },
+      {
+        "metric": "cost_usd",
+        "policy_a": "neuralroute",
+        "policy_b": "random",
+        "mean_diff": 0.005165830366056572,
+        "ci_low": 0.00441933460482529,
+        "ci_high": 0.005936718394342761,
+        "p_value": 4.521858867657914e-32,
+        "effect_size_r": 0.48082668535037826,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "cost_usd: neuralroute vs random, mean diff=0.0052 95% CI=[0.0044, 0.0059], statistically significant (p < 0.05), favors random (n=601, effect size r=0.481)"
+      },
+      {
+        "metric": "cost_usd",
+        "policy_a": "neuralroute",
+        "policy_b": "static_rule",
+        "mean_diff": 0.005203266722129784,
+        "ci_low": 0.004640070259983362,
+        "ci_high": 0.005772669675540766,
+        "p_value": 4.1479839666908292e-53,
+        "effect_size_r": 0.6257213959188863,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "cost_usd: neuralroute vs static_rule, mean diff=0.0052 95% CI=[0.0046, 0.0058], statistically significant (p < 0.05), favors static_rule (n=601, effect size r=0.626)"
+      },
+      {
+        "metric": "regret",
+        "policy_a": "neuralroute",
+        "policy_b": "cheapest",
+        "mean_diff": -0.30685060877198905,
+        "ci_low": -0.34304715812537345,
+        "ci_high": -0.2724166616438351,
+        "p_value": 4.407119596854217e-89,
+        "effect_size_r": 0.8162702626664209,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "regret: neuralroute vs cheapest, mean diff=-0.3069 95% CI=[-0.3430, -0.2724], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.816)"
+      },
+      {
+        "metric": "regret",
+        "policy_a": "neuralroute",
+        "policy_b": "fastest",
+        "mean_diff": -0.30685060877198905,
+        "ci_low": -0.34304715812537345,
+        "ci_high": -0.2724166616438351,
+        "p_value": 4.407119596854217e-89,
+        "effect_size_r": 0.8162702626664209,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "regret: neuralroute vs fastest, mean diff=-0.3069 95% CI=[-0.3430, -0.2724], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.816)"
+      },
+      {
+        "metric": "regret",
+        "policy_a": "neuralroute",
+        "policy_b": "random",
+        "mean_diff": -0.12709692666860156,
+        "ci_low": -0.15565221173455054,
+        "ci_high": -0.09972442011248435,
+        "p_value": 1.5434331144575075e-47,
+        "effect_size_r": 0.590788936765239,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "regret: neuralroute vs random, mean diff=-0.1271 95% CI=[-0.1557, -0.0997], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.591)"
+      },
+      {
+        "metric": "regret",
+        "policy_a": "neuralroute",
+        "policy_b": "static_rule",
+        "mean_diff": -0.03359320221705475,
+        "ci_low": -0.055517175572502755,
+        "ci_high": -0.010600093640739239,
+        "p_value": 3.117841607411426e-17,
+        "effect_size_r": 0.34435894872637673,
+        "n_pairs": 601,
+        "higher_is_better": false,
+        "interpretation": "regret: neuralroute vs static_rule, mean diff=-0.0336 95% CI=[-0.0555, -0.0106], statistically significant (p < 0.05), favors neuralroute (n=601, effect size r=0.344)"
+      }
+    ],
+    "difficulty_breakdown": {
+      "random": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.6592411332141602,
+          "mean_regret": 0.14408461336413858,
+          "success_rate": 0.9818181818181818
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.5552255820072848,
+          "mean_regret": 0.1820261978325781,
+          "success_rate": 0.9733727810650887
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.467416634854675,
+          "mean_regret": 0.18045503777059205,
+          "success_rate": 1.0
+        }
+      ],
+      "cheapest": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.44763905531068826,
+          "mean_regret": 0.2730107005916108,
+          "success_rate": 0.9757575757575757
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.29161642790731307,
+          "mean_regret": 0.3588671164576282,
+          "success_rate": 0.9674556213017751
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.13701584638949416,
+          "mean_regret": 0.4558318546719801,
+          "success_rate": 0.9693877551020408
+        }
+      ],
+      "fastest": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.44763905531068826,
+          "mean_regret": 0.2730107005916108,
+          "success_rate": 0.9757575757575757
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.29161642790731307,
+          "mean_regret": 0.3588671164576282,
+          "success_rate": 0.9674556213017751
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.13701584638949416,
+          "mean_regret": 0.4558318546719801,
+          "success_rate": 0.9693877551020408
+        }
+      ],
+      "static_rule": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.5972364534892459,
+          "mean_regret": 0.14358743720533348,
+          "success_rate": 0.9818181818181818
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.6623440500209904,
+          "mean_regret": 0.06647372252334188,
+          "success_rate": 0.9822485207100592
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.7659356796416082,
+          "mean_regret": 0.006404347212888482,
+          "success_rate": 1.0
+        }
+      ],
+      "neuralroute": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.8182040768092611,
+          "mean_regret": 0.022808360407967805,
+          "success_rate": 1.0
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.7613239636717692,
+          "mean_regret": 0.06564357296709203,
+          "success_rate": 0.9763313609467456
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.7580650808198837,
+          "mean_regret": 0.0066045889386831865,
+          "success_rate": 1.0
+        }
+      ],
+      "oracle": [
+        {
+          "difficulty_bucket": "easy",
+          "n": 165,
+          "mean_quality": 0.8065103944873999,
+          "mean_regret": 0.0,
+          "success_rate": 1.0
+        },
+        {
+          "difficulty_bucket": "medium",
+          "n": 338,
+          "mean_quality": 0.7623595165109568,
+          "mean_regret": 0.0,
+          "success_rate": 1.0
+        },
+        {
+          "difficulty_bucket": "hard",
+          "n": 98,
+          "mean_quality": 0.7461680070664162,
+          "mean_regret": 0.0,
+          "success_rate": 1.0
+        }
+      ]
+    },
+    "dataset_version": "cf3e2d2d4dfad07b",
+    "model_metadata": {
+      "model_version": "v1",
+      "feature_version": "v1",
+      "dataset_version": "cf3e2d2d4dfad07b",
+      "trained_at": "2026-09-09T02:32:45.560192+00:00",
+      "model_ids": [
+        "local-balanced",
+        "local-cheap",
+        "local-strong"
+      ],
+      "n_estimators": 200,
+      "max_depth": 8,
+      "random_state": 42,
+      "train_rows": 8400
+    },
+    "n_test_requests": 601
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "experiment_id": "a4a60d2f-1ece-4c61-a273-67e31dfb9bb9",
+    "experiment_name": "dataset_size",
+    "timestamp": "2026-09-09T02:22:48.410910+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 46.194627832999686,
+    "extra": {}
+  },
+  "metrics": {
+    "results": {
+      "10pct": {
+        "train_requests": 280,
+        "mean_quality": 0.7854449401712944,
+        "mean_regret": 0.039831729893368154,
+        "mean_oracle_gap": 0.039831729893368154,
+        "fallback_rate": 0.1048252911813644,
+        "success_rate": 0.9883527454242929
+      },
+      "25pct": {
+        "train_requests": 700,
+        "mean_quality": 0.7815736661797694,
+        "mean_regret": 0.044752716307899745,
+        "mean_oracle_gap": 0.044752716307899745,
+        "fallback_rate": 0.15474209650582363,
+        "success_rate": 0.9883527454242929
+      },
+      "50pct": {
+        "train_requests": 1400,
+        "mean_quality": 0.7745428788160755,
+        "mean_regret": 0.05274888320133035,
+        "mean_oracle_gap": 0.05274888320133035,
+        "fallback_rate": 0.17637271214642264,
+        "success_rate": 0.9833610648918469
+      },
+      "75pct": {
+        "train_requests": 2100,
+        "mean_quality": 0.7729201104271648,
+        "mean_regret": 0.048950138894818605,
+        "mean_oracle_gap": 0.048950138894818605,
+        "fallback_rate": 0.1480865224625624,
+        "success_rate": 0.9850249584026622
+      },
+      "100pct": {
+        "train_requests": 2800,
+        "mean_quality": 0.7764085695755986,
+        "mean_regret": 0.04425650057601122,
+        "mean_oracle_gap": 0.04425650057601122,
+        "fallback_rate": 0.129783693843594,
+        "success_rate": 0.9866888519134775
+      }
+    },
+    "dataset_version": "cf3e2d2d4dfad07b"
+  }
+}

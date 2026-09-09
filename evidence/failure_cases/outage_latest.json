@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "experiment_id": "8160e04a-7c7b-4414-b6aa-49b132583695",
+    "experiment_name": "outage",
+    "timestamp": "2026-09-09T02:24:30.384411+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 13.212553499994101,
+    "extra": {}
+  },
+  "metrics": {
+    "target_model": "local-balanced",
+    "outage_window_frac": [
+      0.35,
+      0.65
+    ],
+    "results": {
+      "neuralroute": {
+        "pre_outage": {
+          "n": 315,
+          "target_model_share": 0.28253968253968254,
+          "success_rate": 0.9904761904761905,
+          "failed_requests": 3,
+          "fallback_rate": 0.07301587301587302,
+          "mean_quality": 0.7706995668706891
+        },
+        "during_outage": {
+          "n": 270,
+          "target_model_share": 0.014814814814814815,
+          "success_rate": 0.9777777777777777,
+          "failed_requests": 6,
+          "fallback_rate": 0.16296296296296298,
+          "mean_quality": 0.7940657758403226
+        },
+        "post_recovery": {
+          "n": 315,
+          "target_model_share": 0.006349206349206349,
+          "success_rate": 0.9777777777777777,
+          "failed_requests": 7,
+          "fallback_rate": 0.14603174603174604,
+          "mean_quality": 0.784633941763619
+        }
+      },
+      "static_rule": {
+        "pre_outage": {
+          "n": 315,
+          "target_model_share": 0.5619047619047619,
+          "success_rate": 0.9777777777777777,
+          "failed_requests": 7,
+          "fallback_rate": 0.0,
+          "mean_quality": 0.6422571810200828
+        },
+        "during_outage": {
+          "n": 270,
+          "target_model_share": 0.040740740740740744,
+          "success_rate": 0.9518518518518518,
+          "failed_requests": 13,
+          "fallback_rate": 0.0,
+          "mean_quality": 0.7205915097321849
+        },
+        "post_recovery": {
+          "n": 315,
+          "target_model_share": 0.4126984126984127,
+          "success_rate": 0.9650793650793651,
+          "failed_requests": 11,
+          "fallback_rate": 0.0,
+          "mean_quality": 0.6639489606958082
+        }
+      }
+    },
+    "dataset_version": "cb534f7ff7461ddb"
+  }
+}

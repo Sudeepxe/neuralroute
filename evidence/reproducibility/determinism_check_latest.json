@@ -1,0 +1,18 @@
+{
+  "seed": 42,
+  "n_requests": 1500,
+  "dataset_version_run1": "729af8cc8ca13f98",
+  "dataset_version_run2": "729af8cc8ca13f98",
+  "dataset_versions_match": true,
+  "policies_compared": [
+    "cheapest",
+    "fastest",
+    "neuralroute",
+    "oracle",
+    "random",
+    "static_rule"
+  ],
+  "metrics_compared_per_policy": 16,
+  "mismatches": [],
+  "fully_reproducible": true
+}

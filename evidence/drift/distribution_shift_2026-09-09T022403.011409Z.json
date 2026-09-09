@@ -1,0 +1,93 @@
+{
+  "metadata": {
+    "experiment_id": "8f36d5a7-6224-4f1d-b92e-df39066507d5",
+    "experiment_name": "distribution_shift",
+    "timestamp": "2026-09-09T02:24:03.011409+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 73.54174083299586,
+    "extra": {}
+  },
+  "metrics": {
+    "results": {
+      "no_shift": {
+        "neuralroute": {
+          "mean_quality": 0.7763002757236039,
+          "mean_regret": 0.03748905627925966,
+          "mean_oracle_gap": 0.03748905627925966,
+          "fallback_rate": 0.085,
+          "success_rate": 0.99
+        },
+        "static_rule": {
+          "mean_quality": 0.6378163425872668,
+          "mean_regret": 0.09548729485218323,
+          "mean_oracle_gap": 0.09548729485218323,
+          "fallback_rate": 0.0,
+          "success_rate": 0.9833333333333333
+        }
+      },
+      "mild_shift": {
+        "neuralroute": {
+          "mean_quality": 0.7715053942622948,
+          "mean_regret": 0.03282280522742166,
+          "mean_oracle_gap": 0.03282280522742166,
+          "fallback_rate": 0.08916666666666667,
+          "success_rate": 0.9908333333333333
+        },
+        "static_rule": {
+          "mean_quality": 0.6675100670237992,
+          "mean_regret": 0.06975369240852149,
+          "mean_oracle_gap": 0.06975369240852149,
+          "fallback_rate": 0.0,
+          "success_rate": 0.9866666666666667
+        }
+      },
+      "moderate_shift": {
+        "neuralroute": {
+          "mean_quality": 0.7651735129690265,
+          "mean_regret": 0.031687224402238263,
+          "mean_oracle_gap": 0.031687224402238263,
+          "fallback_rate": 0.105,
+          "success_rate": 0.9891666666666666
+        },
+        "static_rule": {
+          "mean_quality": 0.7030562672726757,
+          "mean_regret": 0.05038781008888062,
+          "mean_oracle_gap": 0.05038781008888062,
+          "fallback_rate": 0.0,
+          "success_rate": 0.9883333333333333
+        }
+      },
+      "severe_shift": {
+        "neuralroute": {
+          "mean_quality": 0.7436253566516285,
+          "mean_regret": 0.02786669122421646,
+          "mean_oracle_gap": 0.02786669122421646,
+          "fallback_rate": 0.0625,
+          "success_rate": 0.9883333333333333
+        },
+        "static_rule": {
+          "mean_quality": 0.728628071219789,
+          "mean_regret": 0.033719154718344434,
+          "mean_oracle_gap": 0.033719154718344434,
+          "fallback_rate": 0.0,
+          "success_rate": 0.9875
+        }
+      }
+    },
+    "train_dataset_version": "3890544997c36f81"
+  }
+}

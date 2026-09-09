@@ -1,0 +1,122 @@
+{
+  "metadata": {
+    "experiment_id": "9ccc794d-33fd-410e-858c-38008334f234",
+    "experiment_name": "price_shift",
+    "timestamp": "2026-09-09T02:25:12.073175+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 40.669634916004725,
+    "extra": {}
+  },
+  "metrics": {
+    "results": {
+      "baseline_prices": {
+        "neuralroute": {
+          "mean_quality": 0.7633236713796656,
+          "mean_cost_usd": 0.010531380266075387,
+          "mean_regret": 0.05506823686169048,
+          "model_share": {
+            "local-strong": 0.7250554323725056,
+            "local-balanced": 0.2749445676274945
+          }
+        },
+        "neuralroute_cost_constrained": {
+          "mean_quality": 0.4665911112718774,
+          "mean_cost_usd": 0.0009432828159645233,
+          "mean_regret": 0.029752369292819818,
+          "model_share": {
+            "local-balanced": 0.5277161862527716,
+            "local-cheap": 0.4611973392461197,
+            "local-strong": 0.011086474501108648
+          }
+        },
+        "static_rule": {
+          "mean_quality": 0.6408358841772859,
+          "mean_cost_usd": 0.00579409733924612,
+          "mean_regret": 0.11455188864605018,
+          "model_share": {
+            "local-balanced": 0.5543237250554324,
+            "local-strong": 0.2838137472283814,
+            "local-cheap": 0.16186252771618626
+          }
+        }
+      },
+      "cheap_model_price_hike": {
+        "neuralroute": {
+          "mean_quality": 0.7633236713796656,
+          "mean_cost_usd": 0.010531380266075387,
+          "mean_regret": 0.05505335060891887,
+          "model_share": {
+            "local-strong": 0.7250554323725056,
+            "local-balanced": 0.2749445676274945
+          }
+        },
+        "neuralroute_cost_constrained": {
+          "mean_quality": 0.46384524979637237,
+          "mean_cost_usd": 0.0015978944567627495,
+          "mean_regret": 0.029726638472420703,
+          "model_share": {
+            "local-balanced": 0.5324384787472036,
+            "local-cheap": 0.4563758389261745,
+            "local-strong": 0.011185682326621925
+          }
+        },
+        "static_rule": {
+          "mean_quality": 0.6408358841772859,
+          "mean_cost_usd": 0.0059531944567627485,
+          "mean_regret": 0.11485519662831184,
+          "model_share": {
+            "local-balanced": 0.5543237250554324,
+            "local-strong": 0.2838137472283814,
+            "local-cheap": 0.16186252771618626
+          }
+        }
+      },
+      "strong_model_discount": {
+        "neuralroute": {
+          "mean_quality": 0.7849995640778562,
+          "mean_cost_usd": 0.002243485033259424,
+          "mean_regret": 0.04902652243386429,
+          "model_share": {
+            "local-strong": 0.8536585365853658,
+            "local-balanced": 0.14634146341463414
+          }
+        },
+        "neuralroute_cost_constrained": {
+          "mean_quality": 0.5974255411490151,
+          "mean_cost_usd": 0.0010164225055432372,
+          "mean_regret": 0.027432146955043483,
+          "model_share": {
+            "local-strong": 0.5521064301552107,
+            "local-cheap": 0.38802660753880264,
+            "local-balanced": 0.0598669623059867
+          }
+        },
+        "static_rule": {
+          "mean_quality": 0.6408358841772859,
+          "mean_cost_usd": 0.0020163656319290464,
+          "mean_regret": 0.12192302237624435,
+          "model_share": {
+            "local-balanced": 0.5543237250554324,
+            "local-strong": 0.2838137472283814,
+            "local-cheap": 0.16186252771618626
+          }
+        }
+      }
+    },
+    "dataset_version": "cb534f7ff7461ddb"
+  }
+}

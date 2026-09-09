@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "experiment_id": "8fb48da7-993d-422d-b302-d4ca22a99656",
+    "experiment_name": "ablations",
+    "timestamp": "2026-09-09T02:22:01.192400+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 54.75030508299824,
+    "extra": {}
+  },
+  "metrics": {
+    "not_applicable": [
+      "no_cost_features",
+      "no_latency_features (cost/latency are not learned inputs)"
+    ],
+    "results": {
+      "full_features": {
+        "name": "full_features",
+        "mean_quality": 0.7764085695755986,
+        "mean_regret": 0.04425650057601122,
+        "mean_oracle_gap": 0.04425650057601122,
+        "fallback_rate": 0.129783693843594,
+        "quality_delta_vs_full": 0.0
+      },
+      "no_difficulty_ambiguity": {
+        "name": "no_difficulty_ambiguity",
+        "mean_quality": 0.7738158627484607,
+        "mean_regret": 0.03694670112925964,
+        "mean_oracle_gap": 0.03694670112925964,
+        "fallback_rate": 0.09317803660565724,
+        "quality_delta_vs_full": -0.0025927068271378584
+      },
+      "no_length_features": {
+        "name": "no_length_features",
+        "mean_quality": 0.7723788510201289,
+        "mean_regret": 0.03982358850221276,
+        "mean_oracle_gap": 0.03982358850221276,
+        "fallback_rate": 0.07487520798668885,
+        "quality_delta_vs_full": -0.00402971855546963
+      },
+      "no_task_type_features": {
+        "name": "no_task_type_features",
+        "mean_quality": 0.7745971067633428,
+        "mean_regret": 0.042138456089158935,
+        "mean_oracle_gap": 0.042138456089158935,
+        "fallback_rate": 0.12146422628951747,
+        "quality_delta_vs_full": -0.0018114628122557486
+      },
+      "no_structured_output_flag": {
+        "name": "no_structured_output_flag",
+        "mean_quality": 0.7770587170044018,
+        "mean_regret": 0.03981939997635684,
+        "mean_oracle_gap": 0.03981939997635684,
+        "fallback_rate": 0.1281198003327787,
+        "quality_delta_vs_full": 0.000650147428803205
+      },
+      "no_confidence_gate": {
+        "name": "no_confidence_gate",
+        "mean_quality": 0.7756569090130329,
+        "mean_regret": 0.03844830760576586,
+        "mean_oracle_gap": 0.03844830760576586,
+        "fallback_rate": 0.0,
+        "quality_delta_vs_full": -0.0007516605625657036
+      }
+    },
+    "dataset_version": "cf3e2d2d4dfad07b"
+  }
+}

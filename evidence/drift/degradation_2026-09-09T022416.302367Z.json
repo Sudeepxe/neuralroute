@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "experiment_id": "a9c3d2b7-a655-436e-adf3-34a1e2d28f14",
+    "experiment_name": "degradation",
+    "timestamp": "2026-09-09T02:24:16.302367+00:00",
+    "git_commit": null,
+    "seed": 42,
+    "python_version": "3.12.13",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "dependency_versions": {
+      "scikit-learn": "1.9.0",
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scipy": "1.18.1",
+      "fastapi": "0.141.1",
+      "pydantic": "2.13.5"
+    },
+    "config": {
+      "seed": 42
+    },
+    "runtime_s": 12.196248041989747,
+    "extra": {}
+  },
+  "metrics": {
+    "target_model": "local-balanced",
+    "max_failure_multiplier": 12.0,
+    "max_latency_multiplier": 3.0,
+    "max_quality_shift": -0.45,
+    "results": {
+      "neuralroute": {
+        "first_half": {
+          "target_model_share": 0.1475,
+          "success_rate": 0.9825,
+          "mean_quality": 0.7692075891218927
+        },
+        "second_half": {
+          "target_model_share": 0.0975,
+          "success_rate": 0.97,
+          "mean_quality": 0.744960318911733
+        }
+      },
+      "static_rule": {
+        "first_half": {
+          "target_model_share": 0.545,
+          "success_rate": 0.9525,
+          "mean_quality": 0.5736656946988357
+        },
+        "second_half": {
+          "target_model_share": 0.5875,
+          "success_rate": 0.8975,
+          "mean_quality": 0.41613268021374816
+        }
+      }
+    },
+    "dataset_version": "cb534f7ff7461ddb"
+  }
+}
