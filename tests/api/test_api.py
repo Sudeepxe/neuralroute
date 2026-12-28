@@ -97,3 +97,30 @@ def test_metrics_endpoint_is_prometheus_text(client):
     r = client.get("/metrics")
     assert r.status_code == 200
     assert "neuralroute_routing_decisions_total" in r.text
+
+
+def test_infer_reports_an_exceeded_deadline(client):
+    r = client.post("/infer", json={"task_type": "code", "difficulty": 0.9, "deadline_s": 0.001})
+    assert r.status_code == 200
+    assert r.json()["success"] is False
+    assert r.json()["failure_kind"] == "deadline_exceeded"
+    # An impatient caller must not hurt the model's record.
+    model = r.json()["decision"]["selected_model"]
+    assert client.get(f"/models/{model}").json()["error_rate"] == 0.0
+
+
+@pytest.mark.parametrize("limits", [{"max_retries": -1}, {"max_retries": 6}, {"deadline_s": 0}])
+def test_infer_rejects_out_of_range_limits(client, limits):
+    assert client.post("/infer", json=limits).status_code == 422
+
+
+def test_error_history_expires_after_the_configured_time(tmp_path, monkeypatch, small_model):
+    from neuralroute.api import app as app_module
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NEURALROUTE_HEALTH_MAX_AGE_SECONDS", "120")
+    monkeypatch.setattr(app_module, "_load_or_train_model", lambda seed: small_model)
+    app = create_app()
+    with TestClient(app):
+        tracker = app.state.neuralroute.health_registry.get("local-strong")
+        assert tracker.max_age_s == 120

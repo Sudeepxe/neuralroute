@@ -20,6 +20,12 @@ class RouteRequestBody(BaseModel):
     max_cost_usd: float | None = None
     max_latency_s: float | None = None
     min_expected_quality: float | None = None
+    max_retries: int = Field(
+        2, ge=0, le=5, description="Extra attempts after a failed call. Used by /infer only."
+    )
+    deadline_s: float | None = Field(
+        None, gt=0, description="Time limit for the whole call, retries included. /infer only."
+    )
 
 
 class CandidateScoreResponse(BaseModel):
@@ -50,6 +56,9 @@ class InferResponse(BaseModel):
     latency_s: float | None = None
     cost_usd: float | None = None
     success: bool
+    failure_kind: str | None = Field(
+        None, description="Why the call failed, for example `deadline_exceeded`."
+    )
 
 
 class ModelSummary(BaseModel):

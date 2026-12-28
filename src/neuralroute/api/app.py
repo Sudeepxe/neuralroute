@@ -45,7 +45,9 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
     model = _load_or_train_model(settings.random_seed)
-    app.state.neuralroute = AppState(model, seed=settings.random_seed)
+    app.state.neuralroute = AppState(
+        model, seed=settings.random_seed, health_max_age_s=settings.health_max_age_seconds
+    )
     logger.info("neuralroute_api_started", model_ids=app.state.neuralroute.model.known_model_ids)
     yield
 

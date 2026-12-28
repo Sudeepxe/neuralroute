@@ -10,6 +10,7 @@ class FailureKind(StrEnum):
     PROVIDER_ERROR = "provider_error"
     CIRCUIT_OPEN = "circuit_open"
     CANCELLED = "cancelled"
+    DEADLINE_EXCEEDED = "deadline_exceeded"
 
 
 class ProviderError(Exception):
@@ -23,6 +24,19 @@ class ProviderError(Exception):
 class ProviderTimeoutError(ProviderError):
     def __init__(self, message: str = "provider call timed out"):
         super().__init__(message, kind=FailureKind.TIMEOUT)
+
+
+class DeadlineExceededError(ProviderError):
+    """The caller's time limit ran out before any attempt succeeded."""
+
+    def __init__(self, model_id: str, deadline_s: float, last_error: Exception | None):
+        super().__init__(
+            f"deadline of {deadline_s}s reached for model '{model_id}': {last_error}",
+            kind=FailureKind.DEADLINE_EXCEEDED,
+        )
+        self.model_id = model_id
+        self.deadline_s = deadline_s
+        self.last_error = last_error
 
 
 class CircuitOpenError(ProviderError):

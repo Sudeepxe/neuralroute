@@ -31,7 +31,13 @@ class UtilityWeights:
 
 @dataclass(frozen=True)
 class RoutingConstraints:
-    """Hard constraints a candidate model must satisfy to be eligible."""
+    """Hard limits for one request.
+
+    The first five decide which models are eligible. `max_retries` and
+    `deadline_s` apply once a model is chosen: pass them to
+    `ModelClient.execute`, as the API's `/infer` does. Offline experiments
+    replay recorded outcomes, so neither affects them.
+    """
 
     max_cost_usd: float | None = None
     max_latency_s: float | None = None

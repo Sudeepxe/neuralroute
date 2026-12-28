@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from neuralroute.inference.errors import (
     CircuitOpenError,
+    DeadlineExceededError,
     ProviderError,
     RetriesExhaustedError,
 )
@@ -40,19 +41,48 @@ class ModelClient:
         self._health = health_registry.get(provider.model_id)
         self._retry_policy = retry_policy or RetryPolicy()
 
-    async def execute(self, request: SimulatedRequest) -> Outcome:
+    async def execute(
+        self,
+        request: SimulatedRequest,
+        *,
+        max_retries: int | None = None,
+        deadline_s: float | None = None,
+    ) -> Outcome:
+        """Call the provider, retrying failures.
+
+        `max_retries` replaces the retry policy's attempt count for this call:
+        0 means one attempt. `deadline_s` bounds the whole call, including
+        every attempt and the waits between them. An attempt cut short by the
+        caller's deadline is not held against the model, because a caller with
+        an impatient deadline must not be able to open its circuit for everyone.
+        """
         policy = self._retry_policy
+        max_attempts = policy.max_attempts if max_retries is None else max_retries + 1
+        give_up_at = None if deadline_s is None else time.monotonic() + deadline_s
         if not self._health.circuit.allow_request():
             raise CircuitOpenError(self._provider.model_id)
 
         last_error: Exception | None = None
-        for attempt in range(1, policy.max_attempts + 1):
+        for attempt in range(1, max_attempts + 1):
             start = time.monotonic()
+            timeout_s = policy.timeout_s
+            cut_by_deadline = False
+            if give_up_at is not None and give_up_at - start < timeout_s:
+                timeout_s = max(0.0, give_up_at - start)
+                cut_by_deadline = True
             try:
-                outcome = await asyncio.wait_for(
-                    self._provider.invoke(request), timeout=policy.timeout_s
-                )
+                async with asyncio.timeout(timeout_s) as limit:
+                    outcome = await self._provider.invoke(request)
+            except asyncio.CancelledError:
+                self._health.circuit.release_probe()
+                raise
             except TimeoutError as exc:
+                if cut_by_deadline and limit.expired():
+                    assert deadline_s is not None
+                    self._health.circuit.release_probe()
+                    raise DeadlineExceededError(
+                        self._provider.model_id, deadline_s, last_error or exc
+                    ) from exc
                 last_error = exc
                 self._health.record(success=False, latency_s=time.monotonic() - start)
             except ProviderError as exc:
@@ -71,11 +101,14 @@ class ModelClient:
                 self._health.record(success=True, latency_s=outcome.latency_s)
                 return outcome
 
-            if attempt < policy.max_attempts:
+            if attempt < max_attempts:
                 backoff = min(policy.base_backoff_s * (2 ** (attempt - 1)), policy.max_backoff_s)
+                if give_up_at is not None and time.monotonic() + backoff >= give_up_at:
+                    assert deadline_s is not None
+                    raise DeadlineExceededError(self._provider.model_id, deadline_s, last_error)
                 await asyncio.sleep(backoff)
 
-        raise RetriesExhaustedError(self._provider.model_id, policy.max_attempts, last_error)
+        raise RetriesExhaustedError(self._provider.model_id, max_attempts, last_error)
 
     def health_snapshot(self):
         return self._health.snapshot()

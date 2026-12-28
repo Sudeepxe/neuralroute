@@ -143,7 +143,8 @@ def evaluate_policy_sequential(
     utility_weights: UtilityWeights | None = None,
     health_window: int = 30,
     seconds_per_request: float = 1.0,
-    circuit_cooldown_s: float = 5.0,
+    circuit_cooldown_s: float = 10.0,
+    health_max_age_s: float | None = None,
 ) -> list[EvaluationRow]:
     """Like `evaluate_policy`, but processes requests **in order**, updating
     a live `ModelHealthTracker` per candidate after every decision and
@@ -158,6 +159,10 @@ def evaluate_policy_sequential(
     between them. A synthetic clock (`seconds_per_request` per step) is
     injected into the `HealthRegistry` so a circuit opened mid-run can still
     reach half-open and be observed recovering within the same run.
+
+    The defaults reproduce the published outage and degradation results: a
+    first cooldown of 10 seconds and no age limit on the error window. The API
+    uses 5 seconds and an age limit instead.
     """
     from neuralroute.inference.health import HealthRegistry
 
@@ -170,7 +175,10 @@ def evaluate_policy_sequential(
         return synthetic_clock["t"]
 
     registry = HealthRegistry(
-        window_size=health_window, clock=_clock, cooldown_s=circuit_cooldown_s
+        window_size=health_window,
+        clock=_clock,
+        cooldown_s=circuit_cooldown_s,
+        max_age_s=health_max_age_s,
     )
 
     rows: list[EvaluationRow] = []
