@@ -103,8 +103,11 @@ class RouterModel:
     def predict(self, model_id: str, x: np.ndarray) -> QualityPrediction:
         """`x` is a single feature row of shape (n_features,)."""
         forest = self._estimators[model_id]
-        x2d = x.reshape(1, -1)
-        per_tree = np.array([tree.predict(x2d)[0] for tree in forest.estimators_])
+        # `tree.predict` spends nearly all its time validating a single row.
+        # Asking the fitted tree directly returns the same number: scikit-learn
+        # also converts the input to float32 first.
+        x2d = x.reshape(1, -1).astype(np.float32)
+        per_tree = np.array([tree.tree_.predict(x2d).item() for tree in forest.estimators_])
         mean = float(np.clip(per_tree.mean(), 0.0, 1.0))
         std = float(per_tree.std())
         return QualityPrediction(mean=mean, std=std)
