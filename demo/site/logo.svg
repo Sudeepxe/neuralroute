@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="NeuralRoute mark: one request branching to three models, with one route chosen">
+  <rect width="160" height="160" rx="36" fill="#1c1633"/>
+  <g fill="none" stroke-width="7" stroke-linecap="round">
+    <path d="M44 80C74 80 74 40 108 40" stroke="#5b4f85"/>
+    <path d="M44 80C74 80 74 120 108 120" stroke="#5b4f85"/>
+    <path d="M44 80H108" stroke="#a884ff"/>
+  </g>
+  <circle cx="40" cy="80" r="13" fill="#ffffff"/>
+  <circle cx="117" cy="40" r="10" fill="#5b4f85"/>
+  <circle cx="117" cy="120" r="10" fill="#5b4f85"/>
+  <circle cx="119" cy="80" r="14" fill="#a884ff"/>
+</svg>
