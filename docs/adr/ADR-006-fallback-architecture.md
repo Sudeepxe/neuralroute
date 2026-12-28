@@ -22,7 +22,8 @@ Fallback is layered:
    `fallback_reason = "low_confidence"`, resolved by picking the strongest
    eligible candidate.
 3. **Execution fallback** — at the `ModelClient` layer, a failed/timed-out
-   call is retried with bounded exponential backoff (`RetryPolicy`); if
+   call is retried with bounded exponential backoff (`RetryPolicy`), within
+   the request's `max_retries` and `deadline_s`; if
    retries are exhausted, a typed `RetriesExhaustedError` propagates to the
    caller (the API's `/infer` handler reports `success: false` rather than
    crashing).

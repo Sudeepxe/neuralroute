@@ -3,6 +3,34 @@
 All notable changes to this project are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+No published result changed.
+
+### Added
+- `neuralroute experiment verify` repeats every published experiment and compares it with
+  `evidence/`.
+- `max_retries` and `deadline_s` on `/infer`, and a `failure_kind` in its response.
+- `NEURALROUTE_HEALTH_MAX_AGE_SECONDS`: errors older than this no longer count against a
+  model. The API uses 300 seconds, so a recovered model wins back traffic sooner.
+- `uv.lock`, a security workflow, a benchmark workflow and Dependabot.
+
+### Changed
+- `experiment reproduce` compares results and no longer overwrites the saved ones.
+- `experiment compare` shows metrics.
+- Predictions read the fitted trees directly. The numbers are identical and much faster.
+- The Docker image installs the locked versions. Compose publishes the port on the local
+  machine only.
+
+### Fixed
+- `benchmark --config` loads the file instead of only recording its path.
+- `experiment reproduce` works for `main_benchmark`.
+- The circuit breaker's first wait is the configured 5 seconds, not 10.
+- A cancelled call during recovery no longer blocks a model until the service restarts.
+
+### Removed
+- `orjson`, which no code used and which has known vulnerabilities without a fix.
+
 ## [1.0.0] — 2026-09-09
 
 ### Added

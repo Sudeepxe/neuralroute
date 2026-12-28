@@ -267,8 +267,15 @@ The delay is long. The error window counts requests, not time, and only changes 
 the model is called. Once NeuralRoute stops choosing the model, its old failures
 stay in the window. Extending this stream by 3,000 healthy requests, the
 model's share stayed at or below about 1% until roughly 2,400 requests after the outage ended
-(`recovery` in [`supplementary_checks.json`](supplementary_checks.json)). A time-based
-window or occasional test requests would shorten this.
+(`recovery` in [`supplementary_checks.json`](supplementary_checks.json)).
+
+*Added on 2026-12-28.* An age limit on errors shortens this. With errors expiring after
+300 simulated seconds, the model received 13% to 28% of traffic in the second block of 300
+requests after the outage, against at most 1% without a limit. That holds over five seeds
+([`recovery_with_expiry.json`](recovery_with_expiry.json)). After the outage, mean regret was
+lower in all five, and no more requests failed during it. Mean quality was also lower, by
+0.023 to 0.033, because traffic returned to the cheaper model. The API uses this limit. The
+experiments in this report do not.
 
 ## 17. Limitations
 
