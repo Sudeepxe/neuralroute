@@ -82,6 +82,33 @@ jobs:
       - name: Same seed, same machine, identical results
         run: uv run --no-sync python scripts/reproducibility_check.py
 
+  demo:
+    name: Demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: uv sync
+      - name: The demo shows the committed results and the code's current behaviour
+        run: uv run --no-sync python demo/build_data.py --check
+      - name: The browser router agrees with the Python router
+        run: node --test demo/tests/engine.test.mjs
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
+      - name: Use the demo in a browser
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory demo/site > /dev/null 2>&1 &
+          curl -sS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8000/
+          node demo/tests/browser_check.mjs http://127.0.0.1:8000/
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
