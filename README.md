@@ -17,6 +17,9 @@ and explains the choice it makes.
 
 [Quick start](#quick-start) · [Architecture](#system-architecture) · [Results](#results-and-benchmarks) · [Limitations](#limitations) · [Documentation](docs/README.md)
 
+[<img src="docs/assets/readme/live-demo.svg" alt="Live Demo: try NeuralRoute in your browser" height="44">](https://sudeepxe12-neuralroute.static.hf.space)<br />
+<sub>The trained router runs live in your browser. The three models it chooses between are simulated.</sub>
+
 <img src="docs/assets/readme/hero.png" alt="Three requests with the router's predicted utility for each model. Hard code goes to the strong model, an easy question to the balanced model, and a long summary to the cheap model. Mean quality is 0.776 against 0.661 for fixed rules, with 43 percent less regret, at 25 percent lower cost than always using the strongest model, which scores 0.805." width="1000">
 
 <br />
@@ -250,6 +253,7 @@ neuralroute/
 │   ├── observability/   # JSON logs and Prometheus metrics
 │   └── security/        # request bounds and redaction helpers
 ├── configs/main.yaml    # benchmark settings
+├── demo/                # browser demo, its tests and build script
 ├── evidence/            # committed experiment results
 ├── scripts/             # load test, reproducibility and Docker checks
 ├── tests/               # unit, property, integration, API and CLI tests
