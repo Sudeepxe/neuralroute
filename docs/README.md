@@ -8,6 +8,7 @@
 - [Architecture overview](architecture/overview.md): packages and the path of a request.
 - [Operations runbook](operations/runbook.md): running the service and diagnosing decisions.
 - [Engineering](engineering.md): CI, checking the published results, security and known gaps.
+- [Demo](../demo/README.md): how the browser demo is built, checked and deployed.
 
 ## Research
 
