@@ -7,10 +7,21 @@ import sys
 from pathlib import Path
 
 import typer
+import yaml
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from neuralroute.config.settings import get_settings
+from neuralroute.experiments.reproduction import (
+    PUBLISHED,
+    SCENARIO_CATEGORY,
+    Comparison,
+    compare_metrics,
+    flatten_metrics,
+    load_scenario,
+    rerun,
+)
 from neuralroute.experiments.runner import ExperimentEngine
 from neuralroute.simulation.model_profiles import default_profiles
 from neuralroute.simulation.workload import default_workload
@@ -27,34 +38,16 @@ app.add_typer(report_app, name="report")
 
 console = Console()
 
-_SCENARIOS = {
-    "benchmark": "neuralroute.experiments.scenarios.benchmark",
-    "ablations": "neuralroute.experiments.scenarios.ablations",
-    "dataset_size": "neuralroute.experiments.scenarios.dataset_size",
-    "distribution_shift": "neuralroute.experiments.scenarios.distribution_shift",
-    "degradation": "neuralroute.experiments.scenarios.degradation",
-    "outage": "neuralroute.experiments.scenarios.outage",
-    "price_shift": "neuralroute.experiments.scenarios.price_shift",
-}
 
-_SCENARIO_CATEGORY = {
-    "benchmark": "benchmarks",
-    "ablations": "ablations",
-    "dataset_size": "benchmarks",
-    "distribution_shift": "drift",
-    "degradation": "drift",
-    "outage": "failure_cases",
-    "price_shift": "cost",
-}
-
-
-def _load_scenario(name: str):
-    import importlib
-
-    if name not in _SCENARIOS:
-        console.print(f"[red]Unknown scenario '{name}'. Choices: {list(_SCENARIOS)}[/red]")
-        raise typer.Exit(1)
-    return importlib.import_module(_SCENARIOS[name])
+def _read_artifact(category: str, name: str) -> tuple[Path, dict]:
+    """Load a saved result by scenario name (its latest run) or by file name."""
+    folder = Path("evidence") / category
+    candidates = [folder / f"{name}_latest.json", folder / f"{name.removesuffix('.json')}.json"]
+    for path in candidates:
+        if path.exists():
+            return path, json.loads(path.read_text())
+    console.print(f"[red]No such artifact: {candidates[0]}[/red]")
+    raise typer.Exit(1)
 
 
 @app.command()
@@ -250,21 +243,28 @@ def route(
 @app.command()
 def benchmark(
     config: str = typer.Option(
-        None, help="Path to a YAML config (optional; defaults are used otherwise)."
+        None, help="YAML file with benchmark settings, such as configs/main.yaml."
     ),
-    seed: int = typer.Option(42),
-    n_requests: int = typer.Option(4000),
+    seed: int = typer.Option(None, help="Overrides the file. Default 42."),
+    n_requests: int = typer.Option(None, help="Overrides the file. Default 4000."),
 ) -> None:
     """Reproduce the main benchmark: train NeuralRoute, evaluate every baseline, write evidence."""
+    from neuralroute.config.benchmark_config import load_benchmark_config
     from neuralroute.experiments.scenarios import benchmark as benchmark_scenario
+
+    try:
+        settings = load_benchmark_config(config, seed=seed, n_requests=n_requests)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        console.print(f"[red]Invalid benchmark settings:[/red] {escape(str(exc))}")
+        raise typer.Exit(1) from exc
 
     engine = ExperimentEngine()
     result = engine.run(
         "main_benchmark",
         "benchmarks",
-        seed,
-        {"n_requests": n_requests, "config": config},
-        lambda s: benchmark_scenario.run(seed=s, n_requests=n_requests),
+        settings.seed,
+        {"config": config, "parameters": settings.model_dump(mode="json")},
+        lambda _seed: benchmark_scenario.run_config(settings),
     )
     columns = (
         "policy_name",
@@ -287,13 +287,18 @@ def benchmark(
 
 @experiment_app.command("run")
 def experiment_run(
-    scenario: str = typer.Option(..., help=f"One of: {list(_SCENARIOS)}"),
+    scenario: str = typer.Option(..., help=f"One of: {list(SCENARIO_CATEGORY)}"),
     seed: int = typer.Option(42),
 ) -> None:
     """Run a named experiment scenario and save its evidence artifact."""
-    mod = _load_scenario(scenario)
+    if scenario not in SCENARIO_CATEGORY:
+        console.print(
+            f"[red]Unknown scenario '{scenario}'. Choices: {list(SCENARIO_CATEGORY)}[/red]"
+        )
+        raise typer.Exit(1)
+    mod = load_scenario(scenario)
     engine = ExperimentEngine()
-    category = _SCENARIO_CATEGORY[scenario]
+    category = SCENARIO_CATEGORY[scenario]
     result = engine.run(scenario, category, seed, {"seed": seed}, lambda s: mod.run(seed=s))
     console.print(f"[green]{scenario} complete[/green] (runtime={result.metadata.runtime_s:.1f}s)")
     console.print(f"evidence/{category}/{scenario}_latest.json")
@@ -306,7 +311,7 @@ def experiment_list() -> None:
     table = Table(title="Experiment artifacts")
     table.add_column("category")
     table.add_column("path")
-    for category in sorted(set(_SCENARIO_CATEGORY.values())):
+    for category in sorted(set(SCENARIO_CATEGORY.values())):
         for path in engine.list_results(category):
             table.add_row(category, str(path))
     console.print(table)
@@ -317,57 +322,91 @@ def experiment_inspect(
     category: str = typer.Argument(...), name: str = typer.Argument(...)
 ) -> None:
     """Print a saved experiment's metadata + metrics."""
-    path = Path("evidence") / category / f"{name}_latest.json"
-    if not path.exists():
-        console.print(f"[red]No such artifact: {path}[/red]")
-        raise typer.Exit(1)
-    console.print(json.dumps(json.loads(path.read_text()), indent=2))
+    _, data = _read_artifact(category, name)
+    typer.echo(json.dumps(data, indent=2))
 
 
 @experiment_app.command("compare")
 def experiment_compare(
-    category: str = typer.Argument(...), names: list[str] = typer.Argument(...)
+    category: str = typer.Argument(...),
+    names: list[str] = typer.Argument(..., help="Scenario names, or file names of older runs."),
+    metric: str = typer.Option("mean_", help="Show metrics whose path contains this text."),
+    show_all: bool = typer.Option(False, "--all", help="Show every metric."),
 ) -> None:
     """Print metrics for several experiment artifacts side by side."""
+    artifacts = {name: _read_artifact(category, name)[1] for name in names}
     table = Table(title=f"Compare: {category}")
-    table.add_column("experiment")
-    table.add_column("runtime_s")
-    table.add_column("git_commit")
-    for name in names:
-        path = Path("evidence") / category / f"{name}_latest.json"
-        if not path.exists():
-            console.print(f"[yellow]skip missing {path}[/yellow]")
-            continue
-        data = json.loads(path.read_text())
-        meta = data["metadata"]
-        table.add_row(name, f"{meta['runtime_s']:.2f}", str(meta.get("git_commit")))
+    table.add_column("metric", overflow="fold")
+    for name in artifacts:
+        table.add_column(name, justify="right", overflow="fold")
+    for field in ("timestamp", "git_commit", "seed", "runtime_s"):
+        values = (a["metadata"].get(field) for a in artifacts.values())
+        table.add_row(field, *(_cell(v) for v in values), end_section=field == "runtime_s")
+
+    flat = [flatten_metrics(a["metrics"]) for a in artifacts.values()]
+    paths = list(dict.fromkeys(path for metrics in flat for path in metrics))
+    shown = [p for p in paths if show_all or metric in p]
+    for path in shown:
+        table.add_row(path, *(_cell(m.get(path)) for m in flat))
     console.print(table)
+    if not shown:
+        console.print(f"No metric contains '{metric}'. Use --all to see every metric.")
+
+
+def _cell(value: object) -> str:
+    if value is None:
+        return "-"
+    return f"{value:.4g}" if isinstance(value, float) else str(value)
+
+
+def _print_comparison(label: str, comparison: Comparison) -> None:
+    verdict = "[green]reproduced[/green]" if comparison.ok else "[red]DIFFERS[/red]"
+    console.print(f"{label}: {verdict}. {comparison.summary()}")
+    for line in comparison.failures[:10]:
+        console.print(f"  {line}", markup=False)
+    if len(comparison.failures) > 10:
+        console.print(f"  and {len(comparison.failures) - 10} more")
 
 
 @experiment_app.command("reproduce")
 def experiment_reproduce(
     category: str = typer.Argument(...), name: str = typer.Argument(...)
 ) -> None:
-    """Re-run an experiment using the seed/config recorded in a saved artifact."""
-    path = Path("evidence") / category / f"{name}_latest.json"
-    if not path.exists():
-        console.print(f"[red]No such artifact: {path}[/red]")
+    """Re-run a saved experiment with its recorded settings and compare the
+    results. Nothing in evidence/ is changed."""
+    path, artifact = _read_artifact(category, name)
+    console.print(f"Rerunning {path} with seed={artifact['metadata']['seed']}")
+    comparison = compare_metrics(artifact["metrics"], rerun(artifact["metadata"]))
+    _print_comparison(name, comparison)
+    if not comparison.ok:
         raise typer.Exit(1)
-    data = json.loads(path.read_text())
-    seed = data["metadata"]["seed"]
-    mod = _load_scenario(name)
-    engine = ExperimentEngine()
-    result = engine.run(
-        name,
-        category,
-        seed,
-        {"seed": seed, "reproduced_from": str(path)},
-        lambda s: mod.run(seed=s),
-    )
-    console.print(
-        f"[green]Reproduced {name} with seed={seed}[/green] "
-        f"runtime={result.metadata.runtime_s:.1f}s"
-    )
+
+
+@experiment_app.command("verify")
+def experiment_verify(
+    only: list[str] = typer.Option(None, help="Check just this result. Can be repeated."),
+    markdown: str = typer.Option(None, help="Append a Markdown summary to this file."),
+) -> None:
+    """Re-run every published experiment and compare it with evidence/.
+    Nothing in evidence/ is changed."""
+    unknown = [name for name in only or [] if name not in PUBLISHED]
+    if unknown:
+        console.print(f"[red]Unknown results {unknown}. Choices: {list(PUBLISHED)}[/red]")
+        raise typer.Exit(1)
+    lines = ["| Experiment | Result | Details |", "|---|---|---|"]
+    failed = False
+    for name in only or PUBLISHED:
+        _, artifact = _read_artifact(PUBLISHED[name], name)
+        comparison = compare_metrics(artifact["metrics"], rerun(artifact["metadata"]))
+        _print_comparison(name, comparison)
+        verdict = "Reproduced" if comparison.ok else "**Differs**"
+        lines.append(f"| `{name}` | {verdict} | {comparison.summary()} |")
+        failed = failed or not comparison.ok
+    if markdown:
+        with Path(markdown).open("a") as f:
+            f.write("\n".join(lines) + "\n")
+    if failed:
+        raise typer.Exit(1)
 
 
 @model_app.command("inspect")
@@ -385,7 +424,7 @@ def report_generate(output: str = typer.Option("reports/latest_summary.md")) -> 
     """Generate a human-readable Markdown summary from the latest evidence artifacts."""
     engine = ExperimentEngine()
     lines = ["# NeuralRoute — Evidence Summary", ""]
-    for category in sorted(set(_SCENARIO_CATEGORY.values())):
+    for category in sorted(set(SCENARIO_CATEGORY.values())):
         results = engine.list_results(category)
         if not results:
             continue

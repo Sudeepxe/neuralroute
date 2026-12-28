@@ -5,6 +5,7 @@ statistical comparisons against NeuralRoute for the primary metrics.
 
 from __future__ import annotations
 
+from neuralroute.config.benchmark_config import BenchmarkConfig
 from neuralroute.evaluation.metrics import compute_all_policy_metrics, metrics_by_difficulty_bucket
 from neuralroute.evaluation.statistics import paired_comparison
 from neuralroute.experiments.scenarios.common import build_and_train, evaluate_all_policies
@@ -16,9 +17,25 @@ _COMPARISON_METRICS: dict[str, bool] = {"quality": True, "cost_usd": False, "reg
 
 
 def run(seed: int = 42, n_requests: int = 4000) -> dict:
-    scenario = build_and_train(n_requests=n_requests, seed=seed)
+    return run_config(BenchmarkConfig(seed=seed, n_requests=n_requests))
+
+
+def run_config(config: BenchmarkConfig) -> dict:
+    scenario = build_and_train(
+        n_requests=config.n_requests,
+        seed=config.seed,
+        profiles=config.profiles(),
+        n_estimators=config.model.n_estimators,
+        max_depth=config.model.max_depth,
+        train_frac=config.train_frac,
+        val_frac=config.val_frac,
+    )
     assert scenario.model.metadata is not None
-    frame = evaluate_all_policies(scenario)
+    frame = evaluate_all_policies(
+        scenario,
+        utility_weights=config.utility_weights.to_weights(),
+        confidence_threshold=config.confidence_threshold,
+    )
 
     all_metrics = compute_all_policy_metrics(frame)
     comparison_table = [m.to_dict() for m in all_metrics]

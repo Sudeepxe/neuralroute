@@ -28,6 +28,24 @@ def _git_commit() -> str | None:
     return None
 
 
+def _git_dirty() -> bool | None:
+    """Whether tracked source files differ from the recorded commit. Files in
+    `evidence/` are left out, because experiments themselves rewrite them."""
+    try:
+        out = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":!evidence"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if out.returncode == 0:
+            return bool(out.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return None
+
+
 def _dependency_snapshot() -> dict[str, str]:
     try:
         import importlib.metadata as im
@@ -101,6 +119,7 @@ class ExperimentEngine:
             dependency_versions=_dependency_snapshot(),
             config=config,
             runtime_s=runtime,
+            extra={"git_dirty": _git_dirty()},
         )
         result = ExperimentResult(metadata=metadata, metrics=metrics)
         self._save(category, name, result)
