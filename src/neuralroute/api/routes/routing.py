@@ -89,6 +89,8 @@ def _make_decision(request: Request, body: RouteRequestBody) -> RoutingDecision:
         max_cost_usd=body.max_cost_usd,
         max_latency_s=body.max_latency_s,
         min_expected_quality=body.min_expected_quality,
+        max_retries=body.max_retries,
+        deadline_s=body.deadline_s,
     )
     health = state.health_registry.snapshot_all()
     context = RoutingContext(
@@ -139,10 +141,16 @@ async def infer(body: RouteRequestBody, request: Request) -> InferResponse:
 
     client = state.clients[decision.selected_model]
     try:
-        outcome = await client.execute(_to_simulated_request(decision.request_id, body))
+        outcome = await client.execute(
+            _to_simulated_request(decision.request_id, body),
+            max_retries=body.max_retries,
+            deadline_s=body.deadline_s,
+        )
     except ProviderError as exc:
         MODEL_REQUESTS_TOTAL.labels(model_id=decision.selected_model, outcome=exc.kind.value).inc()
-        return InferResponse(decision=_decision_to_response(decision), success=False)
+        return InferResponse(
+            decision=_decision_to_response(decision), success=False, failure_kind=exc.kind.value
+        )
 
     MODEL_REQUESTS_TOTAL.labels(model_id=decision.selected_model, outcome="success").inc()
     MODEL_LATENCY_SECONDS.labels(model_id=decision.selected_model).observe(outcome.latency_s)

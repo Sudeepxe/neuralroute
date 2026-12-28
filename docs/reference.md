@@ -15,19 +15,27 @@ paths are relative.
 | `neuralroute train` | Train and save the router | `--n-requests` (4000), `--seed` (42), `--output-dir` |
 | `neuralroute evaluate` | Score a saved model on the test split | `--model-dir`, `--n-requests` (4000), `--seed` (42) |
 | `neuralroute route` | Explain one decision | `--task-type` (qa), `--difficulty` (0.5), `--length-tokens` (200) |
-| `neuralroute benchmark` | Compare all policies and save the result | `--seed` (42), `--n-requests` (4000) |
+| `neuralroute benchmark` | Compare all policies and save the result | `--config`, `--seed` (42), `--n-requests` (4000) |
 | `neuralroute dataset validate` | Check that no request appears in two splits | `--n-requests` (2000), `--seed` (42) |
 | `neuralroute dataset inspect` | Show averages per model | `--n-requests` (500), `--seed` (42) |
 | `neuralroute experiment run` | Run one scenario | `--scenario`, `--seed` (42) |
 | `neuralroute experiment list` | List saved results | |
 | `neuralroute experiment inspect CATEGORY NAME` | Print a saved result | |
-| `neuralroute experiment compare CATEGORY NAMES...` | Show runtimes side by side | |
-| `neuralroute experiment reproduce CATEGORY NAME` | Repeat a scenario with its saved seed | |
+| `neuralroute experiment compare CATEGORY NAMES...` | Show metrics side by side | `--metric` (mean_), `--all` |
+| `neuralroute experiment reproduce CATEGORY NAME` | Repeat a saved run and compare the results | |
+| `neuralroute experiment verify` | Do that for every published result | `--only`, `--markdown` |
 | `neuralroute model inspect` | Print a saved model's metadata | `--model-dir` |
 | `neuralroute report generate` | List saved results in a Markdown file | `--output` |
 
 Evaluate a model with the same `--seed` and `--n-requests` it was trained with. Otherwise
 its training requests can appear in the test split.
+
+`benchmark --config` reads a YAML file. [`configs/main.yaml`](../configs/main.yaml) lists every
+setting. A misspelled setting is an error, and `--seed` and `--n-requests` override the file.
+
+`experiment reproduce` and `experiment verify` never write to `evidence/`. They exit with an
+error if a value differs by more than 0.01. `NAME` can be a scenario, which means its
+latest run, or the file name of an older run.
 
 ### Scenarios
 
@@ -76,9 +84,15 @@ Interactive documentation is at `/docs`.
 | `max_cost_usd` | none | Excludes models with a higher estimated cost |
 | `max_latency_s` | none | Excludes models with a higher estimated latency |
 | `min_expected_quality` | none | Excludes models with a lower predicted quality |
+| `max_retries` | 2 | 0 to 5 extra attempts after a failed call. Only for `/infer` |
+| `deadline_s` | none | Above 0. Time limit for the whole call, retries included. Only for `/infer` |
 
 Values outside these ranges return HTTP 422. If no model meets the limits,
 `selected_model` is `null` and `fallback_reason` is `no_eligible_candidates`.
+
+When a call fails, `/infer` returns `success: false` with a `failure_kind`, such as
+`provider_error`, `circuit_open` or `deadline_exceeded`. A missed deadline doesn't count
+against the model, because the caller chose the limit.
 
 ## Use from Python
 
@@ -108,7 +122,8 @@ print(policy.decide(request, context).explain())
 Limits and weights take effect through `RoutingContext`. The copies inside
 `RouterPolicyConfig` are recorded in the decision's configuration hash and don't
 change the choice. `confidence_threshold` works the other way round: only the value in
-`RouterPolicyConfig` is used.
+`RouterPolicyConfig` is used. `max_retries` and `deadline_s` apply when the model is called:
+pass them to `ModelClient.execute`.
 
 ## Adding a real provider
 

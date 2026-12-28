@@ -7,6 +7,7 @@
 - [Command and API reference](reference.md): commands, endpoints, settings and use from Python.
 - [Architecture overview](architecture/overview.md): packages and the path of a request.
 - [Operations runbook](operations/runbook.md): running the service and diagnosing decisions.
+- [Engineering](engineering.md): CI, checking the published results, security and known gaps.
 
 ## Research
 
@@ -14,6 +15,9 @@
 - [Supplementary checks](research/supplementary_checks.py): reference policies over ten seeds, recovery
   after an outage, and example decisions. Results are in
   [supplementary_checks.json](research/supplementary_checks.json).
+- [Recovery with expiring errors](research/recovery_with_expiry.py): how an age limit on errors
+  changes the return to a recovered model. Results are in
+  [recovery_with_expiry.json](research/recovery_with_expiry.json).
 - [Committed evidence](../evidence): the raw JSON behind each experiment.
 
 ## Design decisions

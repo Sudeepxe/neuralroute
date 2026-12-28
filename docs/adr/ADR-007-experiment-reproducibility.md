@@ -15,8 +15,13 @@ id, UTC timestamp, git commit (best-effort via `git rev-parse HEAD`), the
 seed, Python version, platform string, a snapshot of key dependency versions,
 the caller-supplied config dict, and wall-clock runtime — then writes both a
 timestamped and a `_latest` JSON artifact under `evidence/<category>/`. The
-CLI's `experiment reproduce` command reads a saved artifact's seed back out
-and re-invokes the same scenario module.
+CLI's `experiment reproduce` command reads a saved artifact's settings back out,
+re-runs the experiment and compares the results.
+
+*Updated on 2026-12-28.* `experiment reproduce` used to overwrite the artifact it was
+repeating, without comparing anything. It now writes nothing and fails if a value differs
+by more than 0.01. `experiment verify` does this for every published result and runs in
+CI. New artifacts also record whether the code had uncommitted changes.
 
 Dataset identity is separately hashed (`training.dataset.dataset_version_hash`)
 from `(workload, n_requests, seed, model_ids)`, and `RouterModel.metadata`

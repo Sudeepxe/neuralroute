@@ -24,9 +24,9 @@ _MAX_DECISION_LOG = 5000
 
 
 class AppState:
-    def __init__(self, model: RouterModel, seed: int = 42):
+    def __init__(self, model: RouterModel, seed: int = 42, health_max_age_s: float | None = 300.0):
         self.profiles = default_profiles()
-        self.health_registry = HealthRegistry()
+        self.health_registry = HealthRegistry(max_age_s=health_max_age_s)
         self.model = model
         self.policy = NeuralRoutePolicy(model, RouterPolicyConfig(policy_name="neuralroute"))
         self.clients: dict[str, ModelClient] = {

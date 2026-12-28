@@ -44,13 +44,24 @@ for the CLI's human-readable equivalent (`neuralroute route ...`).
 
 A candidate whose circuit is open (`GET /models` → `circuit_open: true`)
 will not receive traffic until its cooldown elapses and a half-open probe
-succeeds. The first cooldown lasts 10 seconds, and each failed probe doubles it, up
-to 60 seconds. Even with the circuit closed, NeuralRoute can keep avoiding the model for
-a long time, because old failures stay in its error window until it receives traffic. There is no manual reset endpoint in v1 — this is a deliberate
+succeeds. The first cooldown lasts 5 seconds, and each failed probe doubles it, up
+to 60 seconds. Even with the circuit closed, NeuralRoute can keep avoiding the model
+until its old failures expire, after 300 seconds by default. Lower
+`NEURALROUTE_HEALTH_MAX_AGE_SECONDS` to return sooner, at the cost of testing a model
+that is still down more often. There is no manual reset endpoint in v1 — this is a deliberate
 scope cut (documented, not an oversight); restarting the process clears all
 in-memory health state.
 
 ## Reproducing benchmark evidence
+
+To check the published results without changing them:
+
+```bash
+neuralroute experiment verify                              # all of them
+neuralroute experiment reproduce benchmarks main_benchmark # one of them
+```
+
+To create new evidence:
 
 ```bash
 neuralroute experiment run --scenario benchmark --seed 42
@@ -66,5 +77,4 @@ python scripts/reproducibility_check.py  # runs the benchmark twice, verifies bi
 
 Each scenario writes `evidence/<category>/<scenario>_latest.json` plus a timestamped
 copy, and overwrites the committed `_latest.json`. The two scripts write only a
-`_latest.json`; `neuralroute experiment reproduce <category> <scenario>` re-runs one
-using the seed recorded in its `_latest.json`.
+`_latest.json`.

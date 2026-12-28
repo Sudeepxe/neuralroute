@@ -48,7 +48,8 @@ What the experiments show:
 - **It moves away from a failing model.** As one model degraded, its quality slipped from
   0.77 to 0.74, while fixed rules fell from 0.57 to 0.42.
 - **It is slow to trust a recovered model.** After an outage it avoided the healthy model
-  for more than 2,000 requests.
+  for more than 2,000 requests. The API now forgets errors after five minutes, which
+  [shortens this](docs/engineering.md#recovery-after-an-outage).
 - **The confidence fallback doesn't pay for itself.** Turning it off lowered regret.
 
 Regret is the utility lost against an oracle that sees every outcome in advance.
@@ -62,7 +63,7 @@ Regret is the utility lost against an oracle that sees every outcome in advance.
 | Hard limits | Maximum cost, maximum latency, minimum quality, and allowed or blocked models |
 | Confidence fallback | Uses the strongest eligible model when the trees disagree too much |
 | Live health tracking | Recent errors lower a model's score, and a circuit breaker removes it after 5 failures in a row |
-| Safe execution | Timeouts, and up to 3 attempts with exponential backoff |
+| Safe execution | Timeouts, retries with exponential backoff, and an optional deadline for the whole call |
 | Explained decisions | Every decision records each model's predicted quality, cost, latency, utility and reason for exclusion |
 | Experiments | Benchmark, ablations, data size, distribution shift, degradation, outage and price change |
 | CLI and HTTP API | A Typer command line and a FastAPI service with Prometheus metrics |
@@ -105,8 +106,8 @@ The [architecture overview](docs/architecture/overview.md) describes each packag
 | Interfaces | FastAPI and Uvicorn for HTTP, Typer and Rich for the CLI |
 | Data contracts | Pydantic 2, pydantic-settings |
 | Observability | structlog, Prometheus client |
-| Quality | pytest, Hypothesis, Ruff, mypy, Bandit, GitHub Actions |
-| Packaging | Hatchling, Docker, Docker Compose |
+| Quality | pytest, Hypothesis, Ruff, mypy, Bandit, CodeQL, pip-audit, GitHub Actions |
+| Packaging | uv lockfile, Hatchling, Docker, Docker Compose |
 
 ## Installation
 
@@ -122,7 +123,9 @@ neuralroute init
 neuralroute doctor
 ```
 
-`neuralroute doctor` should end with `OK`.
+`neuralroute doctor` should end with `OK`. To install the exact versions CI uses, run
+`uv sync --extra dev` with [uv](https://docs.astral.sh/uv/) instead of the last
+`pip` command.
 
 ## Quick start
 
@@ -171,7 +174,8 @@ neuralroute benchmark --seed 42
 ```
 
 This replaces `evidence/benchmarks/main_benchmark_latest.json`. Run
-`git restore evidence` to get the committed version back.
+`git restore evidence` to get the committed version back. To check the published results
+without changing any file, run `neuralroute experiment verify`.
 
 ## Visual showcase
 
@@ -207,7 +211,8 @@ noise, and the cheap model only wins on longer, easy requests like the one in th
 
 A model's error history only changes when it receives traffic. Once NeuralRoute stops
 sending requests, the old failures stay in the window and keep the score low. Fixed rules
-ignore health scores, so they return as soon as the circuit closes.
+ignore health scores, so they return as soon as the circuit closes. These charts show the
+published experiment, which has no age limit on errors.
 
 ### The advantage shrinks under drift, and more data doesn't help
 
@@ -244,9 +249,9 @@ neuralroute/
 │   ├── cli/             # the `neuralroute` command
 │   ├── observability/   # JSON logs and Prometheus metrics
 │   └── security/        # request bounds and redaction helpers
-├── configs/main.yaml    # record of the benchmark parameters
+├── configs/main.yaml    # benchmark settings
 ├── evidence/            # committed experiment results
-├── scripts/             # load test and reproducibility check
+├── scripts/             # load test, reproducibility and Docker checks
 ├── tests/               # unit, property, integration, API and CLI tests
 └── docs/                # architecture, research, decisions, operations, security
 ```
@@ -350,7 +355,7 @@ The same test split, from
 | [Degradation](docs/research/report.md#13-what-happens-during-model-degradation) | Traffic to the failing model drops from 14.8% to 9.8% |
 | [Outage](docs/research/report.md#16-what-happens-during-outages) | Success stays at 97.8% during the outage, against 95.2% for fixed rules |
 | [Price change](docs/research/report.md#2-why-is-static-routing-insufficient) | An 85% discount moves the strong model from 73% to 85% of traffic |
-| [Load test](evidence/load_tests/load_test_latest.json) | About 66 to 69 routing decisions per second in one process, without a network |
+| [Load test](evidence/load_tests/load_test_latest.json) | About 66 to 69 routing decisions per second in one process, without a network. Measured on v1.0.0, before [predictions became faster](docs/engineering.md#prediction-speed) |
 
 ## Configuration
 
@@ -364,12 +369,20 @@ Routing settings are Python defaults in
 | Maximum cost, maximum latency, minimum quality | None | Python or each API request |
 | Allowed and blocked models | None | Python |
 
-The API reads two environment variables, from the shell or a `.env` file:
+Benchmark settings come from a YAML file.
+[`configs/main.yaml`](configs/main.yaml) holds the published ones:
+
+```bash
+neuralroute benchmark --config configs/main.yaml --seed 7
+```
+
+The API reads three environment variables, from the shell or a `.env` file:
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `NEURALROUTE_LOG_LEVEL` | `INFO` | Log detail |
 | `NEURALROUTE_RANDOM_SEED` | `42` | Simulator seed, and training seed when no saved model exists |
+| `NEURALROUTE_HEALTH_MAX_AGE_SECONDS` | `300` | Age at which a model's past calls stop counting towards its error rate |
 
 The provider keys, database URL and Redis URL in `.env.example` are placeholders that
 nothing reads yet. No credentials are needed.
@@ -381,31 +394,28 @@ pytest
 ruff check .
 mypy src/neuralroute
 bandit -r src/neuralroute -c pyproject.toml -ll
+neuralroute experiment verify
 ```
 
-Checked on 2026-12-28 from a fresh clone on Linux with Python 3.12:
+Checked on 2026-12-28 on Linux with Python 3.12:
 
-- All 50 tests, Ruff, mypy and Bandit passed. Coverage was 80%. The CLI tests are slow and took
-  about 7 minutes.
-- All seven experiments were repeated. Degradation and price change matched the committed
-  results exactly. The others differed only slightly, by at most 0.007 in any rate or score
-  shown here, probably because library versions and platform differ.
-- The API was started, and each endpoint in the quick start was called.
-- The Docker image was not built here. GitHub Actions last built it and checked its health
-  successfully on 2026-09-09.
+- All 101 tests, Ruff, mypy and Bandit passed. Coverage was 85%, counting branches.
+- `experiment verify` repeated all seven experiments. Degradation and price change matched
+  the committed results exactly. The others differed by at most 0.007 in any rate or score,
+  probably because the platform differs.
+
+Every pull request repeats these checks, and also tests the Docker image and scans for
+vulnerabilities. [Engineering](docs/engineering.md) explains the workflows, the tolerance
+and what is not covered.
 
 ### Known repository issues
 
-- **`configs/main.yaml` is never loaded.** `benchmark --config` only records the path. Use
-  `--seed` and `--n-requests` to change a run.
-- **`experiment reproduce` fails for `main_benchmark`.** Use
-  `neuralroute experiment reproduce benchmarks benchmark` instead.
-- **`experiment compare` shows runtimes, not metrics.**
-- **The circuit breaker waits 10 seconds the first time, not the configured 5**, because it
-  doubles the delay before using it.
-- **`max_retries` and `deadline_s` have no effect.** They exist in the routing limits, but
-  no code reads them.
-- **Committed results don't record a Git commit.** The field is empty in every file.
+- **The committed results don't record a Git commit.** They were made before the repository
+  had one. New runs record it, and whether the code had uncommitted changes.
+- **Some settings are placeholders.** `DATABASE_URL`, `REDIS_URL` and the OpenTelemetry
+  packages are declared, but no code uses them.
+- **The confidence fallback still raises regret.** Removing it would change the
+  published results, so it stays until it can be calibrated.
 
 ## Roadmap
 
@@ -414,6 +424,8 @@ Checked on 2026-12-28 from a fresh clone on Linux with Python 3.12:
 - Simulator, learned router, baselines and paired evaluation
 - Seven experiments with committed results
 - CLI, HTTP API, metrics, Docker image and v1.0.0 release
+- Faster return to a recovered model in the API
+- Locked dependencies, security scans and automatic checks of the published results
 
 **In progress**
 
@@ -423,7 +435,6 @@ Checked on 2026-12-28 from a fresh clone on Linux with Python 3.12:
 
 - Connect a real model provider and measure real answer quality
 - Calibrate the confidence score, or remove the fallback
-- Let a recovered model win back traffic sooner
 - Learn from live outcomes
 - Add tracing with OpenTelemetry
 
@@ -438,7 +449,8 @@ Checked on 2026-12-28 from a fresh clone on Linux with Python 3.12:
   to predict.
 - **The baselines are simple.** The fixed-rule policy is hand-written and was not tuned.
 - **Confidence is not a probability.** It has never been compared with actual accuracy.
-- **Recovery is slow.** A model that has failed can be ignored long after it is healthy.
+- **Recovery takes time.** The API can ignore a healthy model for up to about five minutes
+  after an outage. In the published experiments there is no such limit.
 - **State lives in memory.** Restarting the API clears health history and past decisions.
 - **The API has no authentication or rate limiting.** Run it only on a trusted network.
 
@@ -450,6 +462,7 @@ Checked on 2026-12-28 from a fresh clone on Linux with Python 3.12:
 | Commands, endpoints and settings | [Reference](docs/reference.md) |
 | Packages and request flow | [Architecture overview](docs/architecture/overview.md) |
 | Full results and method | [Research report](docs/research/report.md) |
+| CI, reproduction and recent fixes | [Engineering](docs/engineering.md) |
 | Running the service | [Operations runbook](docs/operations/runbook.md) |
 | Security | [Threat model](docs/security/threat-model.md) |
 | Release history | [Changelog](CHANGELOG.md) |

@@ -12,6 +12,8 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+Or run `uv sync --extra dev` to get the exact versions in `uv.lock`, as CI does.
+
 ## Before opening a pull request
 
 Run the checks that CI runs:
@@ -21,10 +23,11 @@ ruff check .
 mypy src/neuralroute
 bandit -r src/neuralroute -c pyproject.toml -ll
 pytest
+neuralroute experiment verify
 ```
 
-The CLI tests take several minutes because they train and evaluate models. While
-you work, `pytest tests/unit tests/property tests/integration tests/api` is much faster.
+The last command repeats every published experiment and takes a few minutes. It writes nothing.
+[Engineering](docs/engineering.md) explains the CI workflows and how to update a package.
 
 ## Changing routing behaviour
 

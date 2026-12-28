@@ -1,8 +1,7 @@
-# Main benchmark configuration (referenced by `neuralroute benchmark --config`).
-# This file documents the parameters used to produce the checked-in evidence
-# under evidence/; the CLI's `--config` flag currently records this path in
-# experiment metadata (see neuralroute.cli.main.benchmark) — parameter
-# overrides are passed via CLI flags (--seed, --n-requests).
+# Main benchmark settings, used by `neuralroute benchmark --config configs/main.yaml`.
+# They equal the defaults, so the command gives the same run without this file.
+# Copy the file to try other settings. Unknown keys are rejected, and --seed and
+# --n-requests override the file.
 
 seed: 42
 n_requests: 4000
