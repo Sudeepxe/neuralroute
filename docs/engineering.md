@@ -11,6 +11,7 @@ flowchart LR
     PR --> SEC["security.yml<br/>CodeQL, package audit"]
     M["Every Monday"] --> SEC
     W["Every Wednesday"] --> B["benchmark.yml<br/>tests and results on the<br/>newest dependencies"]
+    D["Demo change<br/>on main"] --> H["deploy-demo.yml<br/>upload, then test<br/>the public page"]
     R["On request"] --> C["benchmark.yml<br/>your seed and size"]
 ```
 
@@ -20,10 +21,12 @@ flowchart LR
 | | Tests | The suite passes on Python 3.12 and 3.14 with at least 80% coverage |
 | | Published results | All eight saved results can still be reproduced, and a repeated run is identical |
 | | Docker image | The image starts, routes within a budget, runs a model, and isn't root |
-| [`security.yml`](../.github/workflows/security.yml) | CodeQL | Scans the Python code and the workflow files |
+| | Demo | The page shows the committed results, its router makes the Python decisions, and it works in a browser |
+| [`security.yml`](../.github/workflows/security.yml) | CodeQL | Scans the Python code, the demo's JavaScript and the workflow files |
 | | Known vulnerabilities | No public advisory affects a package in `uv.lock` |
 | [`benchmark.yml`](../.github/workflows/benchmark.yml) | Newest dependencies | A new release of a dependency has not broken the code or moved a result |
 | | Benchmark with chosen settings | Runs the benchmark from the Actions tab and keeps the result as a download |
+| [`deploy-demo.yml`](../.github/workflows/deploy-demo.yml) | Upload, then test | The public demo serves the files on `main` and works without an account |
 
 Pull requests install exactly what `uv.lock` pins. GitHub switches off scheduled workflows
 after 60 days without a commit, and they can be switched back on in the Actions tab.
@@ -50,7 +53,9 @@ results. The newest releases available on 2026-12-28 reproduced them too.
 ### When a change moves a result
 
 If that's intended, run the experiment again with `neuralroute experiment run`, commit the new
-evidence, and update every document and chart that quotes the old number.
+evidence, and update every document and chart that quotes the old number. The demo repeats the
+routing code in JavaScript, so run `python demo/build_data.py` and its
+[tests](../demo/README.md#check-it) as well.
 
 ## Behaviour in the API and in the experiments
 
@@ -107,6 +112,8 @@ load test is from v1.0.0 on a different machine and wasn't replaced.
 - **Code:** CodeQL and Bandit.
 - **Workflows:** actions are pinned to full commit hashes. Tokens are read-only, apart
   from uploading CodeQL findings.
+- **Secrets:** there is one, `HF_TOKEN`. Only `deploy-demo.yml` reads it, only on `main`, and
+  only in the step that uploads the demo.
 - **Image:** runs as a non-root user with the locked packages. Compose publishes the port on
   your own machine only, because the API has no authentication.
 - **Updates:** Dependabot proposes one grouped update a month, after a seven-day wait.

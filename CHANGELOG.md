@@ -13,6 +13,7 @@ No published result changed.
 - `max_retries` and `deadline_s` on `/infer`, and a `failure_kind` in its response.
 - `NEURALROUTE_HEALTH_MAX_AGE_SECONDS`: errors older than this no longer count against a
   model. The API uses 300 seconds, so a recovered model wins back traffic sooner.
+- A browser demo in `demo/`, tested against the Python router.
 - `uv.lock`, a security workflow, a benchmark workflow and Dependabot.
 
 ### Changed

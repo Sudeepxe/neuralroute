@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuralRoute: which model should answer this request?</title>
+<meta name="description" content="Describe a request and see which of three simulated models a trained router picks, what it would cost, and why. Everything runs in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><img src="logo.svg" alt="" width="48" height="48"><span>NeuralRoute</span></div>
+    <h1>Which model should answer this request?</h1>
+    <p class="lead">Strong models are slow and expensive, and cheap ones make mistakes. NeuralRoute predicts how well each model would handle a request, weighs that against cost, latency and failure risk, and explains its choice.</p>
+    <p class="simulated">The router is real. The three models it chooses between are simulated.</p>
+    <nav aria-label="On this page">
+      <a href="#route">Route a request</a><a href="#map">Decision map</a><a href="#tradeoff">Cost and quality</a><a href="#outage">Outage</a><a href="#results">Results</a><a href="#about">About</a>
+      <a class="source" href="https://github.com/Sudeepxe/neuralroute" target="_blank" rel="noopener">Source on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="notice">This demo runs the router in your browser, so it needs JavaScript. The <a href="https://github.com/Sudeepxe/neuralroute#results-and-benchmarks">results are also on GitHub</a>.</p></noscript>
+
+  <section id="route" aria-labelledby="route-title">
+    <h2 id="route-title">Describe a request, and see where it goes</h2>
+    <p>Pick an example or write your own. Nothing you type leaves this page, and nothing answers it: the demo only decides which model should.</p>
+    <div class="try">
+      <form id="route-form">
+        <label for="sample">Start from</label>
+        <select id="sample"></select>
+        <label for="prompt">Request</label>
+        <textarea id="prompt" rows="3" maxlength="2000" placeholder="Fix the bug in this Python function"></textarea>
+        <p id="guess" class="hint" role="status">Loading the router…</p>
+        <label for="task">Task</label>
+        <select id="task"></select>
+        <label for="difficulty">Difficulty: <output id="difficulty-value" for="difficulty"></output></label>
+        <input type="range" id="difficulty" min="0" max="1" step="0.05">
+        <p class="hint">You set this. NeuralRoute has no code that judges difficulty from text.</p>
+        <label for="length">Length in tokens, with any attached text</label>
+        <input type="number" id="length" min="1" max="200000" step="1" inputmode="numeric">
+        <details>
+          <summary>More about the request</summary>
+          <label for="output">Expected answer length in tokens</label>
+          <input type="number" id="output" min="1" max="32000" step="1" inputmode="numeric">
+          <label for="ambiguity">Ambiguity: <output id="ambiguity-value" for="ambiguity"></output></label>
+          <input type="range" id="ambiguity" min="0" max="1" step="0.05">
+          <label for="instructions">Number of instructions</label>
+          <input type="number" id="instructions" min="1" max="200" step="1" inputmode="numeric">
+          <label class="check"><input type="checkbox" id="multi-step"> Needs several steps</label>
+          <label class="check"><input type="checkbox" id="structured"> Needs structured output</label>
+        </details>
+        <div class="settings below">
+          <div><label for="max-cost">Highest cost</label><select id="max-cost"></select></div>
+          <div><label for="max-latency">Longest wait</label><select id="max-latency"></select></div>
+          <div><label for="min-quality">Lowest quality</label><select id="min-quality"></select></div>
+        </div>
+      </form>
+      <div id="decision" class="card" aria-live="polite"><p class="muted">The decision will appear here.</p></div>
+    </div>
+  </section>
+
+  <section id="map" aria-labelledby="map-title">
+    <h2 id="map-title">Where each kind of request goes</h2>
+    <p>The same request as above, for every task and difficulty. Length, details and limits are taken from the form, so change them and the map changes too. Select a cell to load it.</p>
+    <figure class="card">
+      <div class="legend"><span><i class="box m-cheap"></i>Cheap</span><span><i class="box m-balanced"></i>Balanced</span><span><i class="box m-strong"></i>Strong</span><span><i class="box m-none"></i>No model allowed</span><span><i class="mark-key"></i>Unsure, so the strongest allowed model was used</span></div>
+      <div id="map-chart" class="chart"></div>
+      <figcaption>Computed live. Isolated cells are prediction noise: the router learned from <span id="trained-on"></span> simulated requests.</figcaption>
+      <details><summary>Show as a table</summary><div id="map-table" class="scroll"></div></details>
+    </figure>
+  </section>
+
+  <section id="tradeoff" aria-labelledby="tradeoff-title">
+    <h2 id="tradeoff-title">Better than fixed rules, cheaper than always using the strongest model</h2>
+    <p>The benchmark, rerun in your browser: every policy handles the same <span class="test-count"></span> requests, which the router never saw in training. Change what matters and the router adapts without retraining.</p>
+    <form id="tradeoff-form">
+      <div class="controls"><fieldset class="switch" id="preset"><legend>Start from</legend></fieldset></div>
+      <div class="settings">
+        <div><label for="cost-weight">Weight of cost</label><select id="cost-weight"></select></div>
+        <div><label for="latency-weight">Weight of latency</label><select id="latency-weight"></select></div>
+        <div><label for="strong-price">Price of the strong model</label><select id="strong-price"></select></div>
+        <div><label for="fallback">When unsure</label><select id="fallback"></select></div>
+      </div>
+    </form>
+    <p id="tradeoff-text" aria-live="polite"></p>
+    <div class="pair">
+      <figure class="card">
+        <h3>Quality against cost</h3>
+        <div id="cost-chart" class="chart"></div>
+        <figcaption>Up and to the left is better. The oracle sees every outcome in advance, so no router can match it. A hollow point marks NeuralRoute with the published settings.</figcaption>
+      </figure>
+      <figure class="card">
+        <h3>Waiting time</h3>
+        <div class="legend"><span><i class="dot a"></i>Median</span><span><i class="dot b"></i>95th percentile</span></div>
+        <div id="latency-chart" class="chart"></div>
+        <figcaption>Simulated latency, not measured on real models.</figcaption>
+      </figure>
+    </div>
+    <figure class="card below">
+      <div id="tradeoff-table" class="scroll"></div>
+      <figcaption>Regret is the utility lost against the oracle, under the weights chosen above. Lower is better. Failed requests score zero quality.</figcaption>
+    </figure>
+  </section>
+
+  <section id="outage" aria-labelledby="outage-title">
+    <h2 id="outage-title">Take a model down</h2>
+    <p>One request arrives every second. For 270 seconds, every call to the model you choose times out. Both policies drop it after five failures in a row. NeuralRoute also counts recent errors against a model, so it is slower to come back.</p>
+    <form id="outage-form" class="settings">
+      <div><label for="outage-model">Failing model</label><select id="outage-model"></select></div>
+      <div><label for="max-age">Errors are forgotten after</label><select id="max-age"></select></div>
+    </form>
+    <figure class="card">
+      <h3 id="outage-chart-title"></h3>
+      <div class="legend"><span><i class="line a"></i>NeuralRoute</span><span><i class="line b"></i>Fixed rules</span></div>
+      <div id="outage-chart" class="chart"></div>
+      <figcaption id="outage-caption"></figcaption>
+      <details><summary>Show as a table</summary><div id="outage-table" class="scroll"></div></details>
+    </figure>
+    <div id="outage-result" class="below" aria-live="polite"></div>
+  </section>
+
+  <section id="results" aria-labelledby="results-title">
+    <h2 id="results-title">What the published experiments found</h2>
+    <p>Stored results, copied from the project's result files. All of them come from the simulator.</p>
+    <div class="pair">
+      <div class="card"><div id="results-table" class="scroll"></div></div>
+      <div><h3>Less flattering findings</h3><ul id="caveats"></ul></div>
+    </div>
+  </section>
+
+  <section id="about" aria-labelledby="about-title">
+    <h2 id="about-title">What is live, what is stored, and what to doubt</h2>
+    <div class="pair">
+      <div>
+        <h3>How this page works</h3>
+        <ul>
+          <li><strong>Live:</strong> every decision, the map, the benchmark and the outage. The 600 trained decision trees run in your browser. Automated tests require the same decisions as the project's Python code.</li>
+          <li><strong>Stored:</strong> the test requests with their simulated outcomes, and the published results.</li>
+          <li><strong>Simulated:</strong> the three models. Their quality, prices, latency and failures come from hand-written formulas. No language model is called, and none is imitated.</li>
+          <li><strong>Only in this demo:</strong> the simple word rules that fill in the task and length from your text.</li>
+        </ul>
+        <h3>Try these</h3>
+        <ul id="suggestions"></ul>
+        <h3>Built with</h3>
+        <p>Python, scikit-learn, NumPy and FastAPI for the project. This page is plain JavaScript, with no framework, tracking or server.</p>
+      </div>
+      <div>
+        <h3>Known limitations</h3>
+        <ul>
+          <li>The results show how the method behaves. They say nothing about real models or real savings.</li>
+          <li>The router is told how difficult a request is. A real system would have to estimate that.</li>
+          <li>Training and test requests come from the same simulator, which is easier than real traffic.</li>
+          <li>Confidence measures how much the trees agree. It is not a probability of being right.</li>
+          <li>Quality predictions do not extend past the longest training request, <span id="longest"></span> tokens. Cost and latency do.</li>
+          <li>The fixed rules are hand-written and were not tuned.</li>
+        </ul>
+        <h3>Read more</h3>
+        <ul>
+          <li><a href="https://github.com/Sudeepxe/neuralroute" target="_blank" rel="noopener">Source code</a></li>
+          <li><a href="https://github.com/Sudeepxe/neuralroute/blob/main/docs/architecture/overview.md" target="_blank" rel="noopener">Architecture</a></li>
+          <li><a href="https://github.com/Sudeepxe/neuralroute/blob/main/docs/research/report.md" target="_blank" rel="noopener">Research report</a></li>
+          <li><a href="https://github.com/Sudeepxe/neuralroute#limitations" target="_blank" rel="noopener">All limitations</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>The models, prices and requests are invented. Code and data: <a href="https://github.com/Sudeepxe/neuralroute/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</p>
+</footer>
+<div id="tooltip" role="status" hidden></div>
+</body>
+</html>
