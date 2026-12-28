@@ -23,16 +23,19 @@ some quality/cost efficiency for a bounded worst case when the model is
 unsure.
 
 ## Evidence
-`experiments/scenarios/ablations.py`'s `no_confidence_gate` variant
-(threshold forced to 0, i.e. never fall back) is measurably worse on mean
-quality than the full policy on the held-out test set (see
-`evidence/ablations/ablations_latest.json` and docs/research/report.md) —
-a small but real effect confirming the mechanism helps rather than just
-adding overhead. The distribution-shift experiment shows the confidence
-mechanism's fallback rate rising under increasing shift (from the "no_shift"
-to "severe_shift" scenarios), which is the intended behavior: NeuralRoute
-should recognize it is further out of distribution and lean on the safe
-fallback more often.
+*Corrected on 2026-12-28. An earlier version said the evidence confirmed this
+mechanism helps. It does not.*
+
+- `experiments/scenarios/ablations.py`'s `no_confidence_gate` variant (threshold
+  forced to 0, i.e. never fall back) loses 0.0008 of mean quality but has *lower*
+  mean regret: 0.0384 against 0.0443 with the gate
+  (`evidence/ablations/ablations_latest.json`). Over ten seeds the gate was worse
+  on regret in eight (`docs/research/supplementary_checks.json`).
+- In the distribution-shift experiment the fallback rate rises from 8.5% with no
+  shift to 10.5% with moderate shift, then drops to 6.3% with severe shift. It is
+  not a reliable sign that requests are out of distribution.
+
+The decision stands for v1, but calibrating or removing the gate is open work.
 
 ## Consequences
 - Confidence quality is bounded by forest size and training data volume;

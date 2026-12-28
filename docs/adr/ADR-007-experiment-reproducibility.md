@@ -30,4 +30,4 @@ independently identifiable.
 - Git-commit capture is best-effort (`None` if not in a git repo or git is
   unavailable) rather than a hard failure, so experiments remain runnable
   standalone (e.g. inside the Docker image, which does not ship a `.git`
-  directory).
+  directory). The evidence committed for v1.0.0 has no commit recorded (`null`).
