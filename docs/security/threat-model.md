@@ -15,7 +15,7 @@ is not covered here).
 | Log/telemetry injection via request content | Yes | `SimulatedRequest` never carries free text; logs and Prometheus labels only ever carry structured, bounded fields (model ids, policy names, numeric scores) — never user-supplied strings interpolated raw | `observability/logging.py`, ADR-008 |
 | Prompt injection | Partially applicable | NeuralRoute routes requests, it does not itself interpret model output as instructions; a future real-provider adapter that feeds model output back into any control-plane decision would need its own review — out of scope for v1, which never does this | ADR-009 |
 | SSRF via provider integration | Considered, not yet applicable | `SimulatedProvider` makes no network calls. Any real provider adapter must be reviewed for SSRF before merging (fixed, not user-controlled, base URLs; no user-supplied URLs passed to an HTTP client) | N/A — no real adapter ships in v1 |
-| Dependency vulnerabilities | Yes | CI runs `bandit` (static analysis) on every push; dependency versions are pinned via lockfile-equivalent `uv` resolution at install time | `.github/workflows/ci.yml` |
+| Dependency vulnerabilities | Yes, open | CI runs `bandit`, which analyses this project's code and not its dependencies. `pyproject.toml` sets minimum versions only: there is no lockfile and no dependency vulnerability scan, so this threat is **not mitigated** in v1 | `.github/workflows/ci.yml` |
 | Constraint bypass (routing to a blocked/over-budget model) | Yes | Eligibility filtering is shared by every policy (`routing/constraints.py`) and is the *only* path to selection — verified with property-based tests that no policy ever selects a blocked model or exceeds `max_cost_usd` | `tests/property/test_routing_invariants.py` |
 
 ## Explicitly out of scope for v1
@@ -30,5 +30,5 @@ is not covered here).
 ## Pre-push secret audit
 
 Before every push, the repository is scanned for API keys, tokens,
-passwords, and private keys (see the final v1.0.0 verification report for
-the actual scan performed and its result).
+passwords, and private keys by
+hand. No scan report is committed, and CI does not run a secret scanner.

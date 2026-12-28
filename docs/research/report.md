@@ -5,6 +5,13 @@ by `neuralroute experiment run --scenario <name> --seed 42` on 2026-09-09.
 Reproduce with the commands in `docs/operations/runbook.md`. Nothing here is
 hand-estimated.
 
+**Corrected on 2026-12-28.** A check against the evidence files fixed several
+statements in this report: the share of regret recovered (43%, not 87%), two
+sample sizes, the direction of one ablation, the effect of the confidence
+fallback, and the explanation of recovery after an outage. Section 10 also gained
+a comparison with always using the strongest model, from
+[`supplementary_checks.json`](supplementary_checks.json).
+
 ## 1. What problem does NeuralRoute solve?
 
 Given a request and a set of candidate models with different quality/cost/
@@ -109,12 +116,19 @@ bug: NeuralRoute's utility (0.776's corresponding utility) is still below
 Oracle's by construction (mean regret 0.044 > 0), it just happens to win on
 the *quality* column alone in this run.
 
-Paired bootstrap comparisons (n=601, 2000 resamples) confirm quality and
-regret differences are statistically significant at p < 0.05 for every
-baseline (effect sizes r = 0.34–0.87; see
+Paired comparisons (n=601, Wilcoxon signed-rank tests, with bootstrap intervals
+from 2000 resamples) find quality and regret differences significant at p < 0.05
+for every baseline in this table (effect sizes r = 0.34–0.87; see
 `evidence/benchmarks/benchmark_latest.json` → `statistical_comparisons`).
-NeuralRoute recovers 87.4% of the gap between `static_rule` and Oracle on
-mean regret ((0.078 − 0.044) / 0.078).
+NeuralRoute recovers 43% of the gap between `static_rule` and Oracle on mean
+regret ((0.0778 − 0.0443) / 0.0778). Almost all of that comes from easy requests,
+where regret falls from 0.144 to 0.023. On medium (0.066 vs. 0.066) and hard
+(0.006 vs. 0.007) requests the two policies are level.
+
+**Always using the strongest model is missing from this table.** Added later on the
+same split, it reaches higher quality (0.805) at higher cost ($0.0142) with mean
+regret 0.057. NeuralRoute's regret is 0.013 lower, but the 95% interval (−0.031 to
+0.005) includes zero. Over ten seeds NeuralRoute had the lower regret in nine.
 
 **Cost is not free**: NeuralRoute's mean cost ($0.0107) is roughly 2x
 `static_rule`'s ($0.0055) — it buys quality by spending more on average,
@@ -129,19 +143,21 @@ the baseline-price scenario).
   trigger the low-confidence fallback in the main benchmark, meaning
   NeuralRoute is explicitly declining to trust its own top pick for roughly
   1 in 8 requests and falling back to the strongest eligible model instead.
-- **Severe distribution shift erodes its advantage almost entirely** (§13
+  Removing the fallback lowers mean regret from 0.044 to 0.038 (§15).
+- **Severe distribution shift erodes its advantage almost entirely** (§12
   below).
 - **Dataset-size scaling is flat-to-slightly-negative, not monotonically
   positive** (§14 below) — a genuinely surprising result reported as-is.
 - **Feature ablations show small, sometimes counter-intuitive effects**
-  (§15below): removing task-type one-hot features very slightly *improved*
-  held-out quality in this run (+0.0018), which is within likely noise at
-  this dataset size and is reported rather than hidden.
+  (§15 below): removing the structured-output flag very slightly *improved*
+  held-out quality in this run (+0.0007), and every ablated variant had lower
+  regret than the full model. The differences are small and were not tested for
+  significance.
 
 ## 12. How robust is it to distribution shift?
 
 `evidence/drift/distribution_shift_latest.json` (train on a fixed workload,
-evaluate on no/mild/moderate/severe shift, n=400 eval requests per
+evaluate on no/mild/moderate/severe shift, n=1200 eval requests per
 scenario):
 
 | Scenario | NeuralRoute quality | NeuralRoute regret | Static quality | Static regret | NR fallback rate |
@@ -174,10 +190,10 @@ traffic share to a degrading model drops (14.75% → 9.75%) as it degrades;
 
 ## 14. How sensitive is it to training data size?
 
-`evidence/benchmarks/dataset_size_latest.json` (10/25/50/75/100% of a 2800-row
-training set, same 601-row test set throughout):
+`evidence/benchmarks/dataset_size_latest.json` (10/25/50/75/100% of 2800
+training requests, same 601 test requests throughout):
 
-| Train % | Train rows | Quality | Regret | Fallback rate |
+| Train % | Train requests | Quality | Regret | Fallback rate |
 |---|---|---|---|---|
 | 10% | 280 | 0.785 | 0.040 | 0.105 |
 | 25% | 700 | 0.782 | 0.045 | 0.155 |
@@ -213,9 +229,10 @@ Every measured effect is small (≤0.4 percentage points of quality) at this
 data scale — none of the individual feature groups tested is load-bearing on
 its own, which itself is informative: the model's predictive power is fairly
 redundant across feature groups rather than concentrated in one. The
-`no_confidence_gate` row confirms the confidence mechanism (ADR-005) has a
-small positive effect on quality even though its main purpose is bounding
-worst-case risk, not maximizing average quality.
+`no_confidence_gate` row shows that the confidence mechanism (ADR-005) does not
+pay for itself here. It adds 0.0008 to quality, but mean regret is higher with it
+(0.0443) than without it (0.0384), because the strongest model costs more and is
+slower. In the supplementary checks it was worse on regret in 8 of 10 seeds.
 
 **Not applicable / not tested**: "no cost features" and "no latency
 features" from the original ablation list do not apply to this architecture
@@ -224,7 +241,7 @@ features" from the original ablation list do not apply to this architecture
 ## 16. What happens during outages?
 
 `evidence/failure_cases/outage_latest.json` — `local-balanced` fails ~100%
-of requests for the middle 30% of an 899-request stream, then recovers:
+of requests for the middle 30% of a 900-request stream, then recovers:
 
 | Segment | NR target share | NR success | Static target share | Static success |
 |---|---|---|---|---|
@@ -239,12 +256,19 @@ post-recovery**: `static_rule` bounces back to 41.3% share almost
 immediately once the circuit closes, while NeuralRoute stays at 0.6% share.
 This is because NeuralRoute's utility calculation blends the model's
 *recent* (sliding-window) error rate into its failure-probability estimate
-(`RoutingContext.failure_probability_for`), which stays elevated for a
-while after recovery, whereas `static_rule`'s selection logic doesn't
+(`RoutingContext.failure_probability_for`), which stays elevated after
+recovery, whereas `static_rule`'s selection logic doesn't
 consider live health at all — it only loses eligibility while the circuit is
 literally open. This is a genuine trade-off, not a bug: NeuralRoute is more
 conservative (slower to fully trust a just-recovered model) at the cost of
 being slower to route back to it.
+
+The delay is long. The error window counts requests, not time, and only changes when
+the model is called. Once NeuralRoute stops choosing the model, its old failures
+stay in the window. Extending this stream by 3,000 healthy requests, the
+model's share stayed at or below about 1% until roughly 2,400 requests after the outage ended
+(`recovery` in [`supplementary_checks.json`](supplementary_checks.json)). A time-based
+window or occasional test requests would shorten this.
 
 ## 17. Limitations
 
