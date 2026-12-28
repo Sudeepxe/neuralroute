@@ -2,7 +2,7 @@
 
 A static page where a visitor describes a request, sees which model the trained router
 picks and why, changes prices and priorities, and takes a model down. No server, account
-or API key. [Back to the project README](../README.md)
+or API key. [Open the demo](https://sudeepxe12-neuralroute.static.hf.space) · [Back to the project README](../README.md)
 
 ## What is real
 
