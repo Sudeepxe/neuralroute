@@ -1,25 +1,25 @@
-FROM python:3.12-slim AS base
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PATH=/app/.venv/bin:$PATH
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 
-RUN pip install --no-cache-dir .
+# Exactly the versions in uv.lock. uv itself is not kept in the image.
+RUN pip install --quiet uv \
+    && uv sync --locked --no-dev --no-editable --no-cache \
+    && pip uninstall --quiet --yes uv
 
 COPY configs ./configs
 
 RUN useradd --create-home --uid 1000 neuralroute \
-    && mkdir -p /app/evidence /app/experiments /app/datasets \
-    && chown -R neuralroute:neuralroute /app
+    && mkdir -p evidence experiments datasets \
+    && chown -R neuralroute:neuralroute evidence experiments datasets
 USER neuralroute
 
 EXPOSE 8000

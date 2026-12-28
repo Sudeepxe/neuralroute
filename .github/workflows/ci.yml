@@ -6,56 +6,91 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Install exactly what uv.lock pins, then never change it mid-job.
+  UV_LOCKED: "1"
+
 jobs:
   quality:
+    name: Lint, types and package
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
-
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-
-      - name: Lint (ruff)
-        run: ruff check .
-
-      - name: Type check (mypy)
-        run: mypy src/neuralroute
-
-      - name: Security scan (bandit)
-        # -ll: fail only on Medium+ severity. The 20 Low-severity findings
+        run: uv sync --extra dev
+      - name: Ruff
+        run: uv run --no-sync ruff check .
+      - name: mypy
+        run: uv run --no-sync mypy src/neuralroute
+      - name: Bandit
+        # -ll: fail only on Medium+ severity. The Low-severity findings
         # (assert usage for internal invariants, e.g. training/split.py's
         # leakage check) are reviewed and accepted — see docs/adr/ADR-009.
-        run: bandit -r src/neuralroute -c pyproject.toml -ll
+        run: uv run --no-sync bandit -r src/neuralroute -c pyproject.toml -ll
+      - name: Build the package
+        run: uv build
 
-      - name: Unit + property + integration + API + CLI tests
-        run: pytest --cov=neuralroute --cov-report=term-missing
+  test:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install dependencies
+        run: uv sync --extra dev
+      - name: Tests with coverage
+        run: uv run --no-sync pytest --cov --cov-report=term-missing --cov-fail-under=80
 
-      - name: Deterministic benchmark smoke test
-        run: neuralroute experiment run --scenario dataset_size --seed 42
+  results:
+    name: Published results
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      # Without the dev extra, as a user would install it.
+      - name: Install dependencies
+        run: uv sync
+      - name: Rerun every published experiment and compare
+        run: uv run --no-sync neuralroute experiment verify --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Same seed, same machine, identical results
+        run: uv run --no-sync python scripts/reproducibility_check.py
 
   docker:
+    name: Docker image
     runs-on: ubuntu-latest
-    needs: quality
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Build image
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
         run: docker build -t neuralroute:ci .
-
-      - name: Run container and check health
-        run: |
-          docker run -d --name neuralroute-ci -p 8000:8000 neuralroute:ci
-          for i in $(seq 1 15); do
-            if curl -sf http://localhost:8000/health; then exit 0; fi
-            sleep 2
-          done
-          echo "health check never succeeded"
-          docker logs neuralroute-ci
-          exit 1
+      - name: Start it and use the API
+        run: scripts/check_docker_image.sh neuralroute:ci
